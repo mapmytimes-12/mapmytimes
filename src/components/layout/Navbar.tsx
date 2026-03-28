@@ -86,7 +86,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav className="sticky top-9 z-40 bg-white dark:bg-[#1C1C1C] border-b-[3px] border-red transition-colors duration-300">
+    <nav className="sticky top-9 z-40 bg-white dark:bg-[#141414] border-b-[3px] border-red transition-colors duration-300">
       <div className="max-w-[1280px] mx-auto px-6 h-[72px] flex items-center justify-between">
         {/* Logo */}
         <div className="flex flex-col">
@@ -109,7 +109,7 @@ export default function Navbar() {
                 key={link.name}
                 href={link.href}
                 className={clsx(
-                  "text-[13px] font-medium h-full flex items-center transition-all relative px-1",
+                  "text-[13px] font-medium h-full flex items-center transition-all relative px-2 rounded-md hover:bg-paper-warm/50 dark:hover:bg-white/5",
                   isActive ? "text-red" : "text-ink dark:text-white/80 hover:text-red dark:hover:text-red"
                 )}
               >
@@ -144,7 +144,7 @@ export default function Navbar() {
             <>
               <NotificationBell />
               <div className="relative group hidden sm:block">
-                <div className="w-9 h-9 rounded-full border-2 border-red cursor-pointer overflow-hidden flex items-center justify-center bg-paper-warm">
+                <div className="w-9 h-9 rounded-full border-2 border-red cursor-pointer overflow-hidden flex items-center justify-center bg-paper-warm dark:bg-[#1C1C1C]">
                   {profile?.avatarUrl ? (
                     <Image src={profile.avatarUrl} alt="Avatar" width={36} height={36} className="w-9 h-9 object-cover" />
                   ) : (

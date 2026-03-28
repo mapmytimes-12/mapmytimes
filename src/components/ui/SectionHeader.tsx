@@ -23,10 +23,10 @@ export default function SectionHeader({
     )}>
       <div className="flex items-center gap-3">
         <div className="w-1.5 h-6 bg-red rounded" />
-        <h2 className="font-playfair text-2xl font-black flex items-baseline gap-2 text-ink dark:text-white">
+        <h2 className="font-playfair text-2xl font-black flex items-baseline gap-2 text-current">
           {title}
           {titleHindi && (
-            <span className="font-deva text-lg font-bold text-gray-lt dark:text-gray-lt/60">
+            <span className="font-deva text-lg font-bold text-gray-lt dark:text-white/40">
               {titleHindi}
             </span>
           )}

@@ -108,7 +108,7 @@ export default async function Home() {
         <div className="max-w-[1280px] mx-auto">
           <SectionHeader 
             title="Our Shows" 
-            className="border-white/20 !border-b !pb-4 !mb-8" 
+            className="text-white border-white/20 !border-b !pb-4 !mb-8" 
             linkLabel="Explore All Shows"
             link="/shows"
           />

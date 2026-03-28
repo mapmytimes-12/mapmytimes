@@ -58,7 +58,7 @@ export default function TopBar() {
       .filter(Boolean)[0] || "User";
 
   return (
-    <div className="bg-paper-warm dark:bg-[#0E0E0E] border-b dark:border-white/5 px-6 flex justify-between h-9 items-center text-[11.5px] text-gray dark:text-gray-lt transition-colors duration-300">
+    <div className="bg-[#EDE9E0] dark:bg-[#181818] border-b border-transparent dark:border-white/10 px-6 flex justify-between h-9 items-center text-[11.5px] text-gray dark:text-white/50 transition-colors duration-300">
       {/* Left */}
       <div className="flex items-center gap-4">
         <span>{currentDate}</span>
@@ -76,7 +76,7 @@ export default function TopBar() {
         </div>
 
         {user ? (
-          <span className="text-[11px] font-bold text-gray dark:text-gray-lt">
+          <span className="text-[11px] font-bold text-gray dark:text-white/50">
             Welcome, {firstName}
           </span>
         ) : (

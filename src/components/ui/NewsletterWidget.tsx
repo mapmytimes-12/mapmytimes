@@ -49,12 +49,12 @@ export default function NewsletterWidget({ className }: NewsletterWidgetProps) {
   };
 
   return (
-    <div className={clsx("bg-white border rounded p-6 shadow-sm", className)}>
+    <div className={clsx("bg-white dark:bg-[#1C1C1C] border border-gray-lt/10 dark:border-white/10 rounded p-6 shadow-sm transition-colors duration-300", className)}>
       <div className="space-y-4 text-center">
-        <h3 className="font-playfair text-2xl font-black text-ink">
+        <h3 className="font-playfair text-2xl font-black text-ink dark:text-white">
           MapMyMorning Brief
         </h3>
-        <p className="text-[13px] text-gray leading-relaxed">
+        <p className="text-[13px] text-gray dark:text-white/50 leading-relaxed">
           Start your day with our curated selection of top stories, 
           delivered straight to your inbox every morning.
         </p>
@@ -72,7 +72,7 @@ export default function NewsletterWidget({ className }: NewsletterWidgetProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email address"
-              className="w-full border rounded px-4 py-2.5 text-[13px] focus:border-red outline-none transition-all"
+              className="w-full border border-gray-lt/20 dark:border-white/10 rounded px-4 py-2.5 text-[13px] focus:border-red outline-none transition-all bg-white dark:bg-[#141414] dark:text-white dark:placeholder:text-white/30"
               required
             />
             <Button

@@ -60,7 +60,7 @@ export default function NewsCard({
   if (variant === 'wide') {
     return (
       <div className={clsx(
-        "flex flex-col sm:flex-row gap-4 bg-white dark:bg-[#1C1C1C] rounded-2xl border border-gray-lt/20 dark:border-white/10 overflow-hidden hover:shadow-xl transition-all group relative",
+        "flex flex-col sm:flex-row gap-4 bg-white dark:bg-[#1C1C1C] rounded-2xl border border-gray-100 dark:border-white/10 overflow-hidden hover:shadow-xl dark:hover:shadow-black/30 transition-all group relative",
         className
       )}>
         <Link 
@@ -87,16 +87,16 @@ export default function NewsCard({
                 <CategoryBadge category={article.category.name} />
               )}
               <h3 className={clsx(
-                "text-xl font-bold leading-tight group-hover:text-red transition-colors dark:text-white",
+                "text-xl font-bold leading-tight group-hover:text-red transition-colors text-ink dark:text-white",
                 isHindi ? "font-deva" : "font-playfair"
               )}>
                 {article.title}
               </h3>
-              <p className="text-[13px] text-gray dark:text-gray-lt line-clamp-2 leading-relaxed">
+              <p className="text-[13px] text-gray dark:text-[#B0ADA6] line-clamp-2 leading-relaxed">
                 {article.excerpt}
               </p>
             </div>
-            <div className="mt-4 pt-4 border-t dark:border-white/5 text-[11px] text-gray-lt dark:text-gray-lt/60 flex items-center gap-2">
+            <div className="mt-4 pt-4 border-t border-gray-100 dark:border-white/10 text-[11px] text-gray-lt dark:text-white/40 flex items-center gap-2">
               <span className="font-bold uppercase tracking-wider">{article.author?.name}</span>
               <span className="w-1 h-1 bg-gray-lt dark:bg-gray-lt/30 rounded-full" />
               <span>{formattedDate}</span>
@@ -165,7 +165,7 @@ export default function NewsCard({
   // Default variant
   return (
     <div className={clsx(
-      "bg-white dark:bg-[#1C1C1C] rounded-[24px] border border-gray-lt/10 dark:border-white/5 overflow-hidden hover:-translate-y-1 hover:shadow-2xl transition-all group block relative",
+      "bg-white dark:bg-[#1C1C1C] rounded-[24px] border border-gray-100 dark:border-white/10 overflow-hidden hover:-translate-y-1 hover:shadow-2xl dark:hover:shadow-black/30 transition-all group block relative",
       className
     )}>
       <Link 
@@ -188,15 +188,15 @@ export default function NewsCard({
             <CategoryBadge category={article.category.name} />
           )}
           <h3 className={clsx(
-            "text-[17px] font-bold leading-snug group-hover:text-red transition-colors dark:text-white/90",
+            "text-[17px] font-bold leading-snug group-hover:text-red transition-colors text-ink dark:text-white",
             isHindi ? "font-deva" : "font-playfair"
           )}>
             {article.title}
           </h3>
-          <p className="text-[12.5px] text-gray dark:text-gray-lt line-clamp-2 leading-relaxed">
+          <p className="text-[12.5px] text-gray dark:text-[#B0ADA6] line-clamp-2 leading-relaxed">
             {article.excerpt}
           </p>
-          <div className="pt-4 border-t dark:border-white/5 text-[11px] text-gray-lt dark:text-gray-lt/60 flex items-center gap-2 font-bold uppercase tracking-wider">
+          <div className="pt-4 border-t border-gray-100 dark:border-white/10 text-[11px] text-gray-lt dark:text-white/40 flex items-center gap-2 font-bold uppercase tracking-wider">
             <span>{article.author?.name}</span>
             <span className="w-1 h-1 bg-gray-lt dark:bg-gray-lt/30 rounded-full" />
             <span>{formattedDate}</span>

@@ -145,10 +145,10 @@ export default function CommentSection({ articleSlug }: CommentSectionProps) {
           </div>
         </form>
       ) : (
-        <div className="bg-paper-warm border border-gray-lt/10 rounded-xl p-6 text-center space-y-4">
+        <div className="bg-paper-warm dark:bg-[#1C1C1C] border border-gray-lt/10 dark:border-white/10 rounded-xl p-6 text-center space-y-4 transition-colors duration-300">
           <div className="space-y-1">
-            <p className="text-sm font-black text-ink">💬 Join the conversation</p>
-            <p className="text-[13px] text-gray">Login to comment on this story</p>
+            <p className="text-sm font-black text-ink dark:text-white">💬 Join the conversation</p>
+            <p className="text-[13px] text-gray dark:text-white/50">Login to comment on this story</p>
           </div>
           <div className="flex flex-col sm:flex-row items-stretch justify-center gap-3">
             <Link href={`/login?redirect=/article/${articleSlug}`} className="flex-1">
@@ -180,7 +180,7 @@ export default function CommentSection({ articleSlug }: CommentSectionProps) {
               <div className="flex-1 space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="text-sm font-bold text-ink dark:text-white">{comment.userName}</h4>
-                  <span className="text-[10px] text-gray-lt font-medium">
+                  <span className="text-[10px] text-gray-lt dark:text-white/40 font-medium">
                     {format(new Date(comment.createdAt), "MMM d, yyyy")}
                   </span>
                 </div>
@@ -192,7 +192,7 @@ export default function CommentSection({ articleSlug }: CommentSectionProps) {
           ))
         ) : (
           <div className="text-center py-10">
-            <p className="text-gray-lt text-sm italic">No comments yet. Be the first to share your perspective.</p>
+            <p className="text-gray-lt dark:text-white/40 text-sm italic">No comments yet. Be the first to share your perspective.</p>
           </div>
         )}
       </div>

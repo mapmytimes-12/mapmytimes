@@ -75,7 +75,7 @@ export const viewport = {
 };
 
 import { ToastProvider } from "@/components/ui/Toast";
-import { ThemeProvider } from 'next-themes'
+import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { Suspense } from 'react'
 import { AuthProvider } from "@/components/auth/AuthProvider";
 
@@ -87,7 +87,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${playfair.variable} ${dmSans.variable} ${notoDeva.variable} antialiased`}>
-        <ThemeProvider attribute="class" defaultTheme="light" enableSystem>
+        <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} disableTransitionOnChange>
           <AuthProvider>
             <ToastProvider>
               <Suspense fallback={null}>

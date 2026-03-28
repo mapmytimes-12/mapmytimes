@@ -9,7 +9,7 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen overflow-hidden bg-paper pb-[72px] md:pb-0">
+    <div className="flex h-screen overflow-hidden bg-paper dark:bg-[#0E0E0E] pb-[72px] md:pb-0 transition-colors duration-300">
       <DashboardSidebar />
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         <DashboardTopBar />

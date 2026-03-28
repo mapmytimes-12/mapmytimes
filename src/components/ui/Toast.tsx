@@ -50,9 +50,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             key={toast.id}
             className={clsx(
               "pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-lg shadow-xl border animate-in slide-in-from-right duration-300 min-w-[300px]",
-              toast.type === 'success' && "bg-green-50 border-green-200 text-green-800",
-              toast.type === 'error' && "bg-red/5 border-red/10 text-red-dark",
-              toast.type === 'info' && "bg-blue-50 border-blue-200 text-blue-800"
+              toast.type === 'success' && "bg-green-50 border-green-200 text-green-800 dark:bg-[#1C1C1C] dark:border-white/10 dark:text-white",
+              toast.type === 'error' && "bg-red/5 border-red/10 text-red-dark dark:bg-[#1C1C1C] dark:border-white/10 dark:text-white",
+              toast.type === 'info' && "bg-blue-50 border-blue-200 text-blue-800 dark:bg-[#1C1C1C] dark:border-white/10 dark:text-white"
             )}
           >
             {toast.type === 'success' && <CheckCircle size={20} className="text-green-500 shrink-0" />}
@@ -64,7 +64,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             {toast.action && (
               <Link
                 href={toast.action.href}
-                className="px-3 py-1.5 rounded-md text-[11px] font-black uppercase tracking-widest bg-white/80 border border-gray-lt/20 hover:border-ink hover:text-ink transition-colors"
+                className="px-3 py-1.5 rounded-md text-[11px] font-black uppercase tracking-widest bg-white/80 border border-gray-lt/20 hover:border-ink hover:text-ink transition-colors dark:bg-white/5 dark:border-white/10 dark:text-white/80 dark:hover:bg-white/10"
               >
                 {toast.action.label}
               </Link>
@@ -72,7 +72,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             
             <button
               onClick={() => removeToast(toast.id)}
-              className="p-1 hover:bg-black/5 rounded-full transition-colors"
+              className="p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded-full transition-colors"
             >
               <X size={16} />
             </button>

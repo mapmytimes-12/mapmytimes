@@ -23,7 +23,7 @@ export default function ShareBar({ url, title }: ShareBarProps) {
       name: "X",
       icon: <Twitter size={16} fill="currentColor" />,
       href: `https://twitter.com/intent/tweet?text=${encodeURIComponent(title)}&url=${encodeURIComponent(url)}`,
-      color: "text-ink border-ink/20 hover:bg-ink hover:text-white",
+      color: "text-ink border-ink/20 hover:bg-ink hover:text-white dark:text-white/70 dark:border-white/20 dark:hover:bg-white/10",
     },
     {
       name: "Facebook",
@@ -52,7 +52,7 @@ export default function ShareBar({ url, title }: ShareBarProps) {
           target="_blank"
           rel="noopener noreferrer"
           className={clsx(
-            "border rounded px-3 py-1.5 text-[12px] font-medium flex items-center gap-1.5 transition-all",
+            "border rounded px-3 py-1.5 text-[12px] font-medium flex items-center gap-1.5 transition-all dark:border-white/20",
             link.color
           )}
         >
@@ -63,10 +63,10 @@ export default function ShareBar({ url, title }: ShareBarProps) {
       <button
         onClick={copyToClipboard}
         className={clsx(
-          "border rounded px-3 py-1.5 text-[12px] font-medium flex items-center gap-1.5 transition-all",
+          "border rounded px-3 py-1.5 text-[12px] font-medium flex items-center gap-1.5 transition-all dark:border-white/20",
           copied 
             ? "bg-green-500 text-white border-green-500" 
-            : "text-gray border-gray-lt/20 hover:bg-gray-lt/10"
+            : "text-gray border-gray-lt/20 hover:bg-gray-lt/10 dark:text-white/70 dark:border-white/20 dark:hover:bg-white/10"
         )}
       >
         {copied ? <Check size={16} /> : <LinkIcon size={16} />}

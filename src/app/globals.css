@@ -6,16 +6,38 @@
   :root {
     --background: 24 14% 95%; /* #F5F3EE */
     --foreground: 0 0% 5%; /* #0E0E0E */
+    --bg-primary: #F5F3EE;
+    --bg-secondary: #FFFFFF;
+    --bg-warm: #EDE9E0;
+    --text-primary: #0E0E0E;
+    --text-secondary: #6B6860;
+    --text-muted: #B0ADA6;
+    --border-color: rgba(0,0,0,0.10);
+    --card-bg: #FFFFFF;
+    --navbar-bg: #FFFFFF;
+    --footer-bg: #0E0E0E;
   }
 
   .dark {
     --background: 0 0% 5%; /* #0E0E0E */
     --foreground: 24 14% 95%; /* #F5F3EE */
+    --bg-primary: #0E0E0E;
+    --bg-secondary: #1C1C1C;
+    --bg-warm: #181818;
+    --text-primary: #F5F3EE;
+    --text-secondary: #B0ADA6;
+    --text-muted: #6B6860;
+    --border-color: rgba(255,255,255,0.10);
+    --card-bg: #1C1C1C;
+    --navbar-bg: #141414;
+    --footer-bg: #0A0A0A;
   }
 }
 
 body {
-  @apply bg-paper text-ink font-dm antialiased;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  @apply font-dm antialiased;
 }
 
 h1, h2, h3, h4, h5, h6 {

@@ -15,7 +15,7 @@ export default function DashboardTopBar() {
     .join("");
 
   return (
-    <header className="bg-white dark:bg-[#1C1C1C] border-b border-gray-lt/20 dark:border-white/10 px-6 h-14 flex items-center justify-between sticky top-0 z-30 transition-colors duration-300">
+    <header className="bg-white dark:bg-[#141414] border-b border-gray-lt/20 dark:border-white/10 px-6 h-14 flex items-center justify-between sticky top-0 z-30 transition-colors duration-300">
       <div className="flex items-center gap-4">
         <h2 className="text-[15px] font-bold text-ink dark:text-white">
           {loading ? "Loading…" : `Good morning, ${name.split(" ")[0]}`}
@@ -29,7 +29,7 @@ export default function DashboardTopBar() {
           <input 
             type="text" 
             placeholder="Search articles..."
-            className="bg-paper-warm dark:bg-black/30 rounded-lg pl-9 pr-4 py-1.5 text-[13px] w-48 focus:w-64 focus:bg-white dark:focus:bg-[#1C1C1C] border border-transparent focus:border-red outline-none transition-all text-ink dark:text-white"
+            className="bg-paper-warm dark:bg-[#1C1C1C] rounded-lg pl-9 pr-4 py-1.5 text-[13px] w-48 focus:w-64 focus:bg-white dark:focus:bg-[#1C1C1C] border border-transparent dark:border-white/10 focus:border-red outline-none transition-all text-ink dark:text-white"
           />
         </div>
 

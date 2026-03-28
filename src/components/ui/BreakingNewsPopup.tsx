@@ -79,7 +79,7 @@ export default function BreakingNewsPopup() {
 
   return (
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[200] flex items-center justify-center p-6 animate-in fade-in duration-300">
-      <div className="bg-white w-full max-w-lg rounded-[32px] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300">
+      <div className="bg-white dark:bg-[#1C1C1C] w-full max-w-lg rounded-[32px] overflow-hidden shadow-2xl animate-in zoom-in-95 duration-300 border border-gray-lt/10 dark:border-white/10">
         {/* Header */}
         <div className="bg-red px-8 py-4 flex items-center justify-between">
           <div className="flex items-center gap-2 text-white">
@@ -108,11 +108,11 @@ export default function BreakingNewsPopup() {
           )}
 
           <div className="space-y-3">
-            <h2 className={`text-2xl font-playfair font-black text-ink leading-tight ${article.lang === 'hi' ? 'font-deva' : ''}`}>
+            <h2 className={`text-2xl font-playfair font-black text-ink dark:text-white leading-tight ${article.lang === 'hi' ? 'font-deva' : ''}`}>
               {article.lang === 'hi' ? article.titleHindi || article.title : article.title}
             </h2>
             {article.excerpt && (
-              <p className="text-gray text-sm line-clamp-2 leading-relaxed">
+              <p className="text-gray dark:text-white/50 text-sm line-clamp-2 leading-relaxed">
                 {article.excerpt}
               </p>
             )}
@@ -128,7 +128,7 @@ export default function BreakingNewsPopup() {
             </Link>
             <button 
               onClick={() => setIsVisible(false)}
-              className="flex-1 bg-gray-lt/10 text-gray font-black uppercase tracking-widest py-4 rounded-xl hover:bg-gray-lt/20 transition-all"
+              className="flex-1 bg-gray-lt/10 dark:bg-white/10 text-gray dark:text-white/70 font-black uppercase tracking-widest py-4 rounded-xl hover:bg-gray-lt/20 dark:hover:bg-white/15 transition-all"
             >
               Dismiss
             </button>
