@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
+const isNetlify = process.env.NETLIFY === 'true'
 const nextConfig = {
-  output: 'standalone',
+  ...(isNetlify ? {} : { output: 'standalone' }),
   images: {
     domains: ['images.unsplash.com', 'xbgtsdmgmgabtvwqkdra.supabase.co'],
     formats: ['image/avif', 'image/webp'],
