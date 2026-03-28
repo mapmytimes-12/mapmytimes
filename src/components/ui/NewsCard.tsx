@@ -2,7 +2,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { Article } from "@/types";
 import CategoryBadge from "./CategoryBadge";
-import VerdictBadge from "./VerdictBadge";
 import SaveButton from "./SaveButton";
 import clsx from "clsx";
 import { format } from "date-fns";
@@ -11,16 +10,14 @@ interface NewsCardProps {
   article: Article;
   variant?: 'default' | 'wide' | 'mini' | 'featured';
   className?: string;
-  showVerdict?: boolean;
 }
 
 export default function NewsCard({ 
   article, 
   variant = 'default',
   className,
-  showVerdict = false
 }: NewsCardProps) {
-  const isHindi = article.lang === 'hi';
+  const isHindi = article.language === "HI";
   const formattedDate = article.publishedAt 
     ? format(new Date(article.publishedAt), "MMM d, yyyy") 
     : "";
@@ -68,17 +65,14 @@ export default function NewsCard({
           className="flex flex-col sm:flex-row gap-4 w-full"
         >
           <div className="relative w-full sm:w-[240px] h-48 shrink-0 overflow-hidden">
-            {article.imageUrl && (
+            {article.featureImageUrl && (
               <Image
-                src={article.imageUrl}
+                src={article.featureImageUrl}
                 alt={article.title}
                 fill
                 className="object-cover group-hover:scale-105 transition-transform duration-500"
                 sizes="(max-width: 640px) 100vw, 240px"
               />
-            )}
-            {showVerdict && article.verdict && (
-              <VerdictBadge verdict={article.verdict} className="absolute top-3 left-3 z-10" />
             )}
           </div>
           <div className="p-5 flex flex-col justify-between flex-1">
@@ -122,9 +116,9 @@ export default function NewsCard({
           className="block w-full h-full"
         >
           <div className="absolute inset-0">
-            {article.imageUrl && (
+            {article.featureImageUrl && (
               <Image
-                src={article.imageUrl}
+                src={article.featureImageUrl}
                 alt={article.title}
                 fill
                 className="object-cover group-hover:scale-105 transition-transform duration-700 opacity-80"
@@ -173,9 +167,9 @@ export default function NewsCard({
         className="block w-full"
       >
         <div className="relative h-48 sm:h-52 overflow-hidden">
-          {article.imageUrl && (
+          {article.featureImageUrl && (
             <Image
-              src={article.imageUrl}
+              src={article.featureImageUrl}
               alt={article.title}
               fill
               className="object-cover group-hover:scale-110 transition-transform duration-700"

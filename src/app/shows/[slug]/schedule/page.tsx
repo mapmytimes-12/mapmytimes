@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useParams } from "next/navigation";
 import clsx from "clsx";
@@ -31,8 +31,8 @@ function extractTimeSlot(timeText?: string | null) {
 }
 
 export default function ShowSchedulePage() {
-  const supabase = useMemo(() => createClient(), []);
   const { showToast } = useToast();
+  const [supabase, setSupabase] = useState<any>(null);
   const params = useParams<{ slug: string }>();
   const slug = params.slug;
 
@@ -44,6 +44,15 @@ export default function ShowSchedulePage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    try {
+      setSupabase(createClient());
+    } catch {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
     let isActive = true;
 
     const run = async () => {
@@ -316,4 +325,3 @@ export default function ShowSchedulePage() {
     </main>
   );
 }
-

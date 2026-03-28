@@ -3,27 +3,16 @@
 import { useState } from "react";
 import { Article } from "@/types";
 import NewsCard from "@/components/ui/NewsCard";
-import VerdictFilter from "./VerdictFilter";
 
 interface FactCheckClientProps {
   initialArticles: Article[];
 }
 
 export default function FactCheckClient({ initialArticles }: FactCheckClientProps) {
-  const [filteredArticles, setFilteredArticles] = useState(initialArticles);
-
-  const handleFilterChange = (verdict: string | null) => {
-    if (verdict === null) {
-      setFilteredArticles(initialArticles);
-    } else {
-      setFilteredArticles(initialArticles.filter(a => a.verdict === verdict));
-    }
-  };
+  const [filteredArticles] = useState(initialArticles);
 
   return (
     <div className="space-y-12">
-      <VerdictFilter onFilterChange={handleFilterChange} />
-
       <div className="space-y-6">
         {filteredArticles.length > 0 ? (
           filteredArticles.map((article) => (
@@ -31,7 +20,6 @@ export default function FactCheckClient({ initialArticles }: FactCheckClientProp
               key={article.id} 
               article={article} 
               variant="wide" 
-              showVerdict={true} 
             />
           ))
         ) : (

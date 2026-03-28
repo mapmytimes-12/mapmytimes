@@ -19,10 +19,9 @@ import {
   LogOut
 } from "lucide-react";
 import clsx from "clsx";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/lib/auth/useAuth";
 import { normalizeRole } from "@/lib/role";
 import type { Role } from "@/types";
-import { createClient } from "@/utils/supabase/client";
 
 const navItems: Array<{
   label: string;
@@ -46,6 +45,7 @@ const navItems: Array<{
 ];
 
 const ROLE_BADGE: Record<Role, { label: string; className: string }> = {
+  USER: { label: "User", className: "bg-white/10 text-white/70 border-white/10" },
   INTERN: { label: "Intern", className: "bg-green-500/15 text-green-300 border-green-500/20" },
   REPORTER: { label: "Reporter", className: "bg-blue-500/15 text-blue-300 border-blue-500/20" },
   SR_REPORTER: { label: "Sr Reporter", className: "bg-purple-500/15 text-purple-300 border-purple-500/20" },
@@ -57,21 +57,16 @@ const ROLE_BADGE: Record<Role, { label: string; className: string }> = {
 
 export default function DashboardSidebar() {
   const pathname = usePathname();
-  const { user, loading } = useAuth();
-  const role = normalizeRole(user?.role);
+  const { user, loading, logout } = useAuth();
+  const role = normalizeRole(user?.roles?.[0]);
   const items = navItems.filter((item) => item.roles.includes(role));
-  const initials = (user?.name || user?.email || "U")
+  const displayName = `${user?.firstName || ""} ${user?.lastName || ""}`.trim() || user?.email || "User";
+  const initials = displayName
     .split(" ")
     .filter(Boolean)
     .slice(0, 2)
     .map((s) => s[0]?.toUpperCase())
     .join("");
-
-  const logout = async () => {
-    const supabase = createClient();
-    await supabase.auth.signOut();
-    window.location.href = "/";
-  };
 
   return (
     <aside className="hidden md:flex w-64 bg-ink flex-shrink-0 flex-col overflow-y-auto">
@@ -94,7 +89,7 @@ export default function DashboardSidebar() {
         </div>
         <div className="flex flex-col min-w-0">
           <span className="text-white text-sm font-bold truncate">
-            {loading ? "Loading…" : (user?.name || user?.email || "User")}
+            {loading ? "Loading…" : displayName}
           </span>
           <span className={clsx(
             "text-[10px] font-bold rounded-full px-2 py-0.5 w-fit mt-0.5 uppercase tracking-wider border",

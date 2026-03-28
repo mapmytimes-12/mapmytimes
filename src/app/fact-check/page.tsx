@@ -1,9 +1,16 @@
-import { getArticles } from "@/lib/supabase/queries";
+import { getArticlesByCategory } from "@/lib/api/contentApi";
 import FactCheckClient from "@/components/news/FactCheckClient";
 import { Search } from "lucide-react";
+import type { Article, PageResponse } from "@/types";
 
 export default async function FactCheckPage() {
-  const articles = await getArticles(50, 'fact-check');
+  let articles: Article[] = [];
+  try {
+    const res = (await getArticlesByCategory("fact-check", 0, 50)) as PageResponse<Article>;
+    articles = res?.content || [];
+  } catch {
+    articles = [];
+  }
 
   return (
     <main className="max-w-[1000px] mx-auto px-6 py-16 space-y-12">

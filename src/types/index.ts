@@ -7,6 +7,7 @@ export type Json =
   | Json[]
 
 export type Role =
+  | 'USER'
   | 'INTERN'
   | 'REPORTER'
   | 'SR_REPORTER'
@@ -34,14 +35,17 @@ export type Permission =
   | 'user:assign_role'
   | 'system:settings'
 
+export type ArticleLanguage = 'EN' | 'HI' | 'BOTH'
+
 export type ArticleStatus =
-  | 'draft'
-  | 'review'
-  | 'approved'
-  | 'published'
-  | 'rejected'
-  | 'revision_requested'
-  | 'scheduled'
+  | 'DRAFT'
+  | 'REVIEW'
+  | 'REVISION'
+  | 'APPROVED'
+  | 'PUBLISHED'
+  | 'SCHEDULED'
+  | 'ARCHIVED'
+  | 'REJECTED'
 
 export interface Database {
   public: {
@@ -594,30 +598,27 @@ export interface Article {
   id: string
   slug: string
   title: string
-  titleHindi?: string | null
-  excerpt?: string | null
-  content?: string | null
-  categoryId?: string | null
-  authorId?: string | null
-  publishedAt?: string | null
-  imageUrl?: string | null
-  tags?: string[] | null
-  lang?: 'en' | 'hi' | null
-  isBreaking: boolean
+  titleHindi?: string
+  excerpt?: string
+  content: string
+  language: ArticleLanguage
+  status: ArticleStatus
+  category: Category
+  authorId: string
+  author: Author
+  featureImageUrl?: string
+  videoUrl?: string
+  galleryUrls?: string[]
+  reviewMediaUrl?: string
+  reviewNote?: string
+  tags: Tag[]
+  region?: string
+  viewCount: number
   isFeatured: boolean
-  verdict?: 'TRUE' | 'FALSE' | 'MISLEADING' | 'UNVERIFIED'
-  readTime?: number | null
-  views: number
-  status?: ArticleStatus | null
-  statusHistory?: any[] | null
-  reviewNotes?: string | null
-  reviewedBy?: string | null
-  reviewedAt?: string | null
-  assignedTo?: string | null
-  assignedBy?: string | null
+  isBreaking: boolean
+  publishedAt?: string
   createdAt: string
-  category?: Category
-  author?: Author
+  updatedAt: string
 }
 
 export interface Category {
@@ -626,6 +627,12 @@ export interface Category {
   name: string
   nameHindi?: string | null
   color?: string | null
+}
+
+export interface Tag {
+  id: string
+  slug: string
+  name: string
 }
 
 export interface Author {
@@ -686,21 +693,21 @@ export interface Video {
   show?: Show
 }
 
-export interface SavedArticle {
-  id: string
-  userId: string
-  articleId: string
-  savedAt: string
-  article?: Article
+export interface PageResponse<T> {
+  content: T[]
+  totalElements: number
+  totalPages: number
+  size: number
+  number: number
+  first: boolean
+  last: boolean
 }
 
-export interface ReadingHistory {
+export interface Bookmark {
   id: string
-  userId: string
   articleId: string
-  readAt: string
-  readPercentage: number
-  article?: Article
+  article: Article
+  createdAt: string
 }
 
 export interface ArticleComment {

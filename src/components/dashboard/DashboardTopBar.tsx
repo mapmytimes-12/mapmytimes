@@ -1,12 +1,12 @@
 "use client";
 
 import { Search, ChevronDown } from "lucide-react";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/lib/auth/useAuth";
 import NotificationBell from "@/components/dashboard/NotificationBell";
 
 export default function DashboardTopBar() {
   const { user, loading } = useAuth();
-  const name = user?.name || user?.email || "User";
+  const name = `${user?.firstName || ""} ${user?.lastName || ""}`.trim() || user?.email || "User";
   const initials = name
     .split(" ")
     .filter(Boolean)

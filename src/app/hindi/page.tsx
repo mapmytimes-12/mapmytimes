@@ -1,8 +1,4 @@
-import { 
-  getArticles, 
-  getTrendingArticles, 
-  getFeaturedArticle 
-} from "@/lib/supabase/queries";
+import { getFeaturedArticle, getPublishedArticles } from "@/lib/api/contentApi";
 import HeroGrid from "@/components/news/HeroGrid";
 import NewsCard from "@/components/ui/NewsCard";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -12,6 +8,7 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Suspense } from "react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import type { Article, PageResponse } from "@/types";
 
 const hindiCategories = [
   { name: "राजनीति", slug: "politics" },
@@ -22,17 +19,21 @@ const hindiCategories = [
 ];
 
 async function HindiContent() {
-  const [
-    featured,
-    latestHindi,
-    trendingHindi
-  ] = await Promise.all([
-    getFeaturedArticle(), // In a real app, maybe a specific Hindi featured
-    getArticles(10, undefined, 'hi'),
-    getTrendingArticles(5) // In a real app, maybe filtered by lang
-  ]);
+  let featured: Article | null = null;
+  let latestRes: PageResponse<Article> | null = null;
+  try {
+    const res = await Promise.all([getFeaturedArticle(), getPublishedArticles(0, 12)]);
+    featured = (res[0] as Article) || null;
+    latestRes = res[1] as PageResponse<Article>;
+  } catch {
+    featured = null;
+    latestRes = { content: [], totalElements: 0, totalPages: 0, size: 0, number: 0, first: true, last: true };
+  }
 
-  const mainFeatured = latestHindi[0] || featured;
+  const latestHindi = ((latestRes as PageResponse<Article>)?.content || []).filter(
+    (a) => a.language === "HI" || a.language === "BOTH"
+  );
+  const mainFeatured = latestHindi[0] || (featured as Article | null);
   const sideArticles = latestHindi.slice(1, 4);
   const gridArticles = latestHindi.slice(4, 10);
 
@@ -62,7 +63,7 @@ async function HindiContent() {
           <section>
             <SectionHeader title="मुख्य समाचार" titleHindi="Latest News" />
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {gridArticles.map((article) => (
+              {gridArticles.map((article: Article) => (
                 <NewsCard key={article.id} article={article} variant="default" />
               ))}
             </div>

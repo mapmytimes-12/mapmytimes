@@ -1,205 +1,141 @@
-"use client";
+'use client'
+import { useState } from 'react'
+import { Bell } from 'lucide-react'
+import Link from 'next/link'
+import { useStompNotifications }
+  from '@/lib/websocket/useStompNotifications'
+import { markNotificationRead,
+  markAllNotificationsRead }
+  from '@/lib/api/notificationApi'
+import { formatRelativeTime } from '@/lib/utils'
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
-import clsx from "clsx";
-import { Bell, Check, Clock, FileText, Send, Shield, UserCog, X } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+const typeIcon = (t: string) =>
+  ({BREAKING_NEWS:'🔴',NEW_ARTICLE:'📰',
+    COMMENT_REPLY:'💬',SYSTEM:'🔔'}[t] || '🔔')
 
-import { createClient } from "@/utils/supabase/client";
-import { useAuth } from "@/components/auth/AuthProvider";
-
-type NotificationType =
-  | "article_submitted"
-  | "article_approved"
-  | "article_rejected"
-  | "revision_requested"
-  | "story_assigned"
-  | "article_published"
-  | "role_changed";
-
-type NotificationRow = {
-  id: string;
-  user_id: string;
-  title: string;
-  message: string;
-  type: NotificationType;
-  article_id: string | null;
-  read: boolean;
-  created_at: string;
-};
-
-function iconForType(type: NotificationType) {
-  if (type === "story_assigned") return Send;
-  if (type === "role_changed") return UserCog;
-  if (type === "article_published") return Check;
-  if (type === "article_rejected") return X;
-  if (type === "revision_requested") return FileText;
-  if (type === "article_approved") return Shield;
-  return Clock;
-}
-
-function iconColorForType(type: NotificationType) {
-  if (type === "article_published") return "text-green-600";
-  if (type === "article_rejected") return "text-red";
-  if (type === "revision_requested") return "text-amber-600";
-  if (type === "story_assigned") return "text-purple-600";
-  if (type === "role_changed") return "text-blue-600";
-  if (type === "article_approved") return "text-gold";
-  return "text-gray";
-}
+const typeColor = (t: string) =>
+  ({BREAKING_NEWS:'bg-red-100 text-red-700',
+    NEW_ARTICLE:'bg-blue-100 text-blue-700',
+    COMMENT_REPLY:'bg-green-100 text-green-700',
+    SYSTEM:'bg-gray-100 text-gray-600'}[t]
+    || 'bg-gray-100 text-gray-600')
 
 export default function NotificationBell() {
-  const supabase = useMemo(() => createClient(), []);
-  const { user } = useAuth();
-  const [open, setOpen] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [unread, setUnread] = useState<NotificationRow[]>([]);
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [open, setOpen] = useState(false)
+  const { notifications, unreadCount,
+    markAsRead, markAllRead } =
+    useStompNotifications()
 
-  const userId = user?.id || null;
-  const unreadCount = unread.length;
+  const handleRead = async (id: string) => {
+    await markNotificationRead(id)
+    markAsRead(id)
+  }
 
-  const fetchUnread = useCallback(async () => {
-    if (!userId) return;
-    setLoading(true);
-    try {
-      const { data } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", userId)
-        .eq("read", false)
-        .order("created_at", { ascending: false })
-        .limit(10) as { data: NotificationRow[] | null };
-
-      setUnread(data || []);
-    } finally {
-      setLoading(false);
-    }
-  }, [supabase, userId]);
-
-  useEffect(() => {
-    fetchUnread();
-  }, [fetchUnread]);
-
-  useEffect(() => {
-    if (!userId) return;
-    const channel = supabase
-      .channel("notifications")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-        () => {
-          fetchUnread();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [fetchUnread, supabase, userId]);
-
-  useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (!open) return;
-      const el = containerRef.current;
-      if (!el) return;
-      if (e.target instanceof Node && !el.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener("mousedown", onDocClick);
-    return () => document.removeEventListener("mousedown", onDocClick);
-  }, [open]);
-
-  const markAllRead = async () => {
-    if (!userId || unreadCount === 0) return;
-    const ids = unread.map((n) => n.id);
-    await (supabase.from("notifications") as any)
-      .update({ read: true })
-      .in("id", ids);
-    await fetchUnread();
-  };
+  const handleReadAll = async () => {
+    await markAllNotificationsRead()
+    markAllRead()
+  }
 
   return (
-    <div className="relative" ref={containerRef}>
-      <button
-        onClick={() => setOpen((v) => !v)}
-        className="relative p-2 text-gray dark:text-gray-lt hover:text-ink dark:hover:text-white transition-colors"
-        aria-label="Notifications"
-      >
-        <Bell size={20} />
+    <div className="relative">
+      <button onClick={() => setOpen(!open)}
+        className="relative w-9 h-9 rounded-full
+          border border-gray-200 dark:border-white/20
+          flex items-center justify-center
+          hover:border-[#D9231B] transition-all">
+        <Bell size={16} className="text-gray
+          dark:text-white/70" />
         {unreadCount > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-red text-white text-[10px] font-black rounded-full flex items-center justify-center border-2 border-white dark:border-[#1C1C1C]">
-            {unreadCount > 9 ? "9+" : unreadCount}
+          <span className="absolute -top-1 -right-1
+            bg-[#D9231B] text-white text-[9px]
+            font-bold w-4 h-4 rounded-full
+            flex items-center justify-center">
+            {unreadCount > 9 ? '9+' : unreadCount}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 mt-3 w-[360px] bg-white dark:bg-[#1C1C1C] border border-gray-lt/10 dark:border-white/10 rounded-2xl shadow-2xl overflow-hidden z-[80]">
-          <div className="px-4 py-3 border-b border-gray-lt/10 dark:border-white/10 flex items-center justify-between">
-            <p className="text-[11px] font-black uppercase tracking-widest text-ink dark:text-white">
-              Notifications
-            </p>
-            <button
-              onClick={markAllRead}
-              disabled={unreadCount === 0}
-              className={clsx(
-                "text-[10px] font-black uppercase tracking-widest text-red hover:underline",
-                unreadCount === 0 && "opacity-40 pointer-events-none"
+        <>
+          <div className="fixed inset-0 z-40"
+            onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-12
+            w-[340px] bg-white dark:bg-[#1C1C1C]
+            border border-gray-100 dark:border-white/10
+            rounded-xl shadow-2xl z-50 overflow-hidden">
+            <div className="flex items-center
+              justify-between px-4 py-3 border-b
+              border-gray-100 dark:border-white/10">
+              <span className="font-semibold
+                text-[14px] dark:text-white">
+                Notifications
+              </span>
+              {unreadCount > 0 && (
+                <button onClick={handleReadAll}
+                  className="text-[11px] text-[#D9231B]
+                    font-medium hover:underline">
+                  Mark all read
+                </button>
               )}
-            >
-              Mark all read
-            </button>
+            </div>
+            <div className="max-h-[380px] overflow-y-auto">
+              {notifications.length === 0 ? (
+                <div className="text-center py-10
+                  text-gray text-[13px]">
+                  No notifications yet
+                </div>
+              ) : notifications.slice(0,15).map(n => (
+                <div key={n.id}
+                  onClick={() => handleRead(n.id)}
+                  className={`flex gap-3 px-4 py-3
+                    border-b border-gray-50
+                    dark:border-white/5 cursor-pointer
+                    hover:bg-gray-50
+                    dark:hover:bg-white/5 transition
+                    ${!n.read
+                      ? 'bg-red-50/50 dark:bg-red-900/10'
+                      : ''}`}>
+                  <div className={`w-8 h-8 rounded-full
+                    flex items-center justify-center
+                    text-[14px] flex-shrink-0
+                    ${typeColor(n.type)}`}>
+                    {typeIcon(n.type)}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[12.5px]
+                      font-semibold dark:text-white
+                      leading-snug">{n.title}</div>
+                    <div className="text-[11.5px]
+                      text-gray dark:text-white/50
+                      mt-0.5 line-clamp-2">
+                      {n.message}
+                    </div>
+                    <div className="text-[10px]
+                      text-gray-400 mt-1">
+                      {formatRelativeTime(n.createdAt)}
+                    </div>
+                  </div>
+                  {!n.read && (
+                    <div className="w-2 h-2
+                      bg-[#D9231B] rounded-full
+                      flex-shrink-0 mt-1" />
+                  )}
+                </div>
+              ))}
+            </div>
+            <div className="px-4 py-3 border-t
+              border-gray-100 dark:border-white/10
+              text-center">
+              <Link href="/dashboard/notifications"
+                onClick={() => setOpen(false)}
+                className="text-[12px] text-[#D9231B]
+                  font-semibold hover:underline">
+                View All Notifications →
+              </Link>
+            </div>
           </div>
-
-          <div className="max-h-[420px] overflow-y-auto">
-            {loading ? (
-              <div className="p-6 text-sm text-gray dark:text-gray-lt">Loading…</div>
-            ) : unread.length > 0 ? (
-              <div className="divide-y divide-gray-lt/5 dark:divide-white/5">
-                {unread.map((n) => {
-                  const Icon = iconForType(n.type);
-                  const href = n.article_id ? `/dashboard/articles/${n.article_id}/edit` : "/dashboard/notifications";
-                  return (
-                    <Link
-                      key={n.id}
-                      href={href}
-                      onClick={() => setOpen(false)}
-                      className="flex items-start gap-3 px-4 py-4 hover:bg-paper-warm/30 dark:hover:bg-white/5 transition-colors"
-                    >
-                      <div className={clsx("w-9 h-9 rounded-xl border flex items-center justify-center shrink-0", "border-gray-lt/10 dark:border-white/10 bg-paper-warm/40 dark:bg-black/30")}>
-                        <Icon size={16} className={clsx(iconColorForType(n.type))} />
-                      </div>
-                      <div className="min-w-0 space-y-1">
-                        <p className="text-sm font-black text-ink dark:text-white line-clamp-1">{n.title}</p>
-                        <p className="text-[12px] text-gray dark:text-gray-lt line-clamp-2">{n.message}</p>
-                        <p className="text-[10px] font-bold uppercase tracking-widest text-gray-lt">
-                          {formatDistanceToNow(new Date(n.created_at))} ago
-                        </p>
-                      </div>
-                    </Link>
-                  );
-                })}
-              </div>
-            ) : (
-              <div className="p-10 text-center text-sm text-gray dark:text-gray-lt">
-                No unread notifications.
-              </div>
-            )}
-          </div>
-
-          <div className="px-4 py-3 border-t border-gray-lt/10 dark:border-white/10 flex items-center justify-between">
-            <Link
-              href="/dashboard/notifications"
-              onClick={() => setOpen(false)}
-              className="text-[10px] font-black uppercase tracking-widest text-red hover:underline"
-            >
-              View all notifications →
-            </Link>
-          </div>
-        </div>
+        </>
       )}
     </div>
-  );
+  )
 }

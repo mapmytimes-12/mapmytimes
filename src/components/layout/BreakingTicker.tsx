@@ -1,8 +1,15 @@
-import { getBreakingNews } from '@/lib/supabase/queries';
+import type { Article } from "@/types";
+import { getBreakingArticles } from "@/lib/api/contentApi";
 import TickerTrack from './TickerTrack';
 
 export default async function BreakingTicker() {
-  const headlines = await getBreakingNews();
+  let headlines: string[] = [];
+  try {
+    const articles = (await getBreakingArticles()) as Article[];
+    headlines = (articles || []).map((a) => a.title);
+  } catch {
+    headlines = ["MapMyTimes — Breaking news 24x7", "India ki awaaz, aapki khabar"];
+  }
   const doubled = [...headlines, ...headlines]; // seamless loop
 
   return (

@@ -9,6 +9,7 @@ import SecondaryNav from "@/components/layout/SecondaryNav";
 import Footer from "@/components/layout/Footer";
 import ProgressBar from "@/components/layout/ProgressBar";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
+import BreakingNewsAlert from '@/components/ui/BreakingNewsAlert'
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -77,7 +78,10 @@ export const viewport = {
 import { ToastProvider } from "@/components/ui/Toast";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { Suspense } from 'react'
-import { AuthProvider } from "@/components/auth/AuthProvider";
+import type { ReactNode } from "react";
+import { AuthProvider as RawAuthProvider } from "@/lib/auth/useAuth";
+
+const AuthProvider = RawAuthProvider as unknown as (props: { children: ReactNode }) => ReactNode;
 
 export default function RootLayout({
   children,
@@ -95,6 +99,7 @@ export default function RootLayout({
               </Suspense>
               <ServiceWorkerRegister />
               <BreakingTicker />
+              <BreakingNewsAlert />
               <TopBar />
               <Navbar />
               <BreakingNewsPopup />

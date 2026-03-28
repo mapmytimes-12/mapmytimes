@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import clsx from "clsx";
 import { createClient } from "@/utils/supabase/client";
 import { useToast } from "@/components/ui/Toast";
@@ -59,11 +59,17 @@ function StatCard({ label, value, start }: { label: string; value: number; start
 }
 
 export default function AdvertisePage() {
-  const supabase = useMemo(() => createClient(), []);
   const { showToast } = useToast();
+  const [supabase, setSupabase] = useState<any>(null);
 
   const statsRef = useRef<HTMLDivElement | null>(null);
   const [statsVisible, setStatsVisible] = useState(false);
+
+  useEffect(() => {
+    try {
+      setSupabase(createClient());
+    } catch {}
+  }, []);
 
   useEffect(() => {
     const el = statsRef.current;
@@ -97,6 +103,7 @@ export default function AdvertisePage() {
     e.preventDefault();
     setSubmitting(true);
     try {
+      if (!supabase) throw new Error("Service unavailable. Please try again later.");
       const { error } = await (supabase.from("ad_inquiries") as any).insert({
         company: form.company,
         name: form.name,

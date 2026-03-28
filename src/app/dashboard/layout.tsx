@@ -2,6 +2,7 @@ import React from "react";
 import DashboardSidebar from "@/components/dashboard/DashboardSidebar";
 import DashboardTopBar from "@/components/dashboard/DashboardTopBar";
 import DashboardMobileNav from "@/components/dashboard/DashboardMobileNav";
+import ProtectedRoute from "@/components/auth/ProtectedRoute";
 
 export default function DashboardLayout({
   children,
@@ -15,7 +16,19 @@ export default function DashboardLayout({
         <DashboardTopBar />
         <main className="flex-1 overflow-y-auto p-4 md:p-6 scroll-smooth">
           <div className="max-w-[1400px] mx-auto">
-            {children}
+            <ProtectedRoute
+              requiredRoles={[
+                "INTERN",
+                "REPORTER",
+                "SR_REPORTER",
+                "EDITOR",
+                "EDITOR_IN_CHIEF",
+                "ADMIN",
+                "SUPER_ADMIN",
+              ]}
+            >
+              {children}
+            </ProtectedRoute>
           </div>
         </main>
       </div>

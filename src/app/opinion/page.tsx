@@ -1,4 +1,4 @@
-import { getArticles, getAuthors } from "@/lib/supabase/queries";
+import { getArticlesByCategory } from "@/lib/api/contentApi";
 import NewsCard from "@/components/ui/NewsCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import Image from "next/image";
@@ -6,16 +6,26 @@ import Link from "next/link";
 import clsx from "clsx";
 import { Suspense } from "react";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
+import type { Article, Author, PageResponse } from "@/types";
 
 async function OpinionContent() {
-  const [opinions, authors] = await Promise.all([
-    getArticles(10, 'opinion'),
-    getAuthors(),
-  ]);
+  let opinions: Article[] = [];
+  try {
+    const res = (await getArticlesByCategory("opinion", 0, 12)) as PageResponse<Article>;
+    opinions = (res?.content || []) as Article[];
+  } catch {
+    opinions = [];
+  }
+  const authors = opinions.reduce<Author[]>((acc, a) => {
+    if (!a.author) return acc;
+    if (acc.some((x) => x.id === a.author.id)) return acc;
+    acc.push(a.author);
+    return acc;
+  }, []);
 
-  const featuredAuthor = authors[0]; // Assuming first is featured
-  const featuredOpinions = opinions.slice(0, 2);
-  const remainingOpinions = opinions.slice(2);
+  const featuredAuthor = authors[0] || null;
+  const featuredOpinions = opinions.filter((a) => a.author?.id === featuredAuthor?.id).slice(0, 2);
+  const remainingOpinions = opinions.filter((a) => a.author?.id !== featuredAuthor?.id);
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 py-12 space-y-20">
@@ -89,7 +99,7 @@ async function OpinionContent() {
           {authors.slice(0, 10).map((author) => (
             <Link
               key={author.id}
-              href={`/author/${author.id}`}
+              href={`/journalist/${author.id}`}
               className="bg-white dark:bg-[#1C1C1C] border border-gray-lt/10 dark:border-white/5 rounded-2xl p-6 text-center space-y-4 hover:shadow-xl hover:border-red transition-all group"
             >
               <div className="relative w-20 h-20 rounded-full overflow-hidden border-2 border-gray-lt/10 dark:border-white/10 mx-auto group-hover:border-red transition-colors">
@@ -121,7 +131,7 @@ async function OpinionContent() {
       <section className="space-y-12">
         <SectionHeader title="Latest Perspectives" />
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {remainingOpinions.map(article => (
+          {remainingOpinions.map((article: Article) => (
             <NewsCard key={article.id} article={article} />
           ))}
         </div>

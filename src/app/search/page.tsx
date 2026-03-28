@@ -4,7 +4,7 @@ import { useState, useEffect, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Search, Info } from "lucide-react";
 import { Article } from "@/types";
-import { searchArticles } from "@/lib/supabase/queries";
+import { searchArticles } from "@/lib/api/contentApi";
 import NewsCard from "@/components/ui/NewsCard";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import CategoryBadge from "@/components/ui/CategoryBadge";
@@ -38,8 +38,8 @@ function SearchContent() {
   const handleSearch = async (q: string) => {
     setLoading(true);
     try {
-      const data = await searchArticles(q);
-      setResults(data);
+      const data = await searchArticles(q, 0, 30);
+      setResults((data?.content || []) as Article[]);
     } catch (error) {
       console.error("Search failed:", error);
     } finally {
@@ -110,8 +110,12 @@ function SearchContent() {
           
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
             {results
-              .filter(article => !activeFilter || article.categoryId === activeFilter || article.lang === (activeFilter === 'hindi' ? 'hi' : ''))
-              .map((article) => (
+              .filter((article) => {
+                if (!activeFilter) return true;
+                if (activeFilter === "hindi") return article.language === "HI" || article.language === "BOTH";
+                return article.category?.slug === activeFilter;
+              })
+              .map((article: Article) => (
                 <NewsCard key={article.id} article={article} />
               ))}
           </div>

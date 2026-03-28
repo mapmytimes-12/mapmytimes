@@ -7,7 +7,7 @@ interface OpinionCardProps {
 }
 
 export default function OpinionCard({ article }: OpinionCardProps) {
-  const isHindi = article.lang === 'hi';
+  const isHindi = article.language === "HI";
 
   return (
     <div className="bg-white dark:bg-[#1C1C1C] border border-gray-lt/20 dark:border-white/10 rounded-xl p-6 relative overflow-hidden group hover:shadow-lg dark:hover:shadow-black/30 transition-all">

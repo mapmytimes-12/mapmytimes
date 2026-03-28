@@ -10,14 +10,14 @@ import {
   Settings
 } from "lucide-react";
 import clsx from "clsx";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/lib/auth/useAuth";
 import { normalizeRole } from "@/lib/role";
 import type { Role } from "@/types";
 
 export default function DashboardMobileNav() {
   const pathname = usePathname();
   const { user } = useAuth();
-  const role = normalizeRole(user?.role);
+  const role = normalizeRole(user?.roles?.[0]);
 
   const navItems: Array<{ name: string; href: string; icon: any; roles: Role[] }> = [
     { name: "Home", href: "/dashboard", icon: Home, roles: ['INTERN','REPORTER','SR_REPORTER','EDITOR','EDITOR_IN_CHIEF','ADMIN','SUPER_ADMIN'] },

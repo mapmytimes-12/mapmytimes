@@ -1,10 +1,9 @@
-import { 
-  getFeaturedArticle, 
-  getArticles, 
-  getTrendingArticles, 
-  getShows, 
-  getVideosByShow 
-} from "@/lib/supabase/queries";
+import {
+  getFeaturedArticle,
+  getPublishedArticles,
+  getArticlesByCategory,
+} from "@/lib/api/contentApi";
+import { getShows, getVideosByShow } from "@/lib/supabase/queries";
 import HeroGrid from "@/components/news/HeroGrid";
 import AdBanner from "@/components/ui/AdBanner";
 import SectionHeader from "@/components/ui/SectionHeader";
@@ -20,6 +19,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Metadata } from "next";
 import clsx from "clsx";
+import type { Article, PageResponse } from "@/types";
 
 export const revalidate = 30; // 30 sec refresh
 
@@ -34,26 +34,44 @@ export const metadata: Metadata = {
 };
 
 export default async function Home() {
-  const [
-    featured,
-    latestNews,
-    hindiArticles,
-    trending,
-    shows,
-    videos,
-    opinionArticles
-  ] = await Promise.all([
-    getFeaturedArticle(),
-    getArticles(6),
-    getArticles(3, undefined, 'hi'),
-    getTrendingArticles(5),
-    getShows(),
-    getVideosByShow(),
-    getArticles(3, 'opinion')
-  ]);
+  let featured: Article | null = null;
+  let latestPage: PageResponse<Article> | null = null;
+  let hindiPage: PageResponse<Article> | null = null;
+  let shows: any[] = [];
+  let videos: any[] = [];
+  let opinionPage: PageResponse<Article> | null = null;
 
+  try {
+    const res = await Promise.all([
+      getFeaturedArticle(),
+      getPublishedArticles(0, 6),
+      getPublishedArticles(0, 12),
+      getShows(),
+      getVideosByShow(),
+      getArticlesByCategory("opinion", 0, 3),
+    ]);
+    featured = (res[0] as Article) || null;
+    latestPage = res[1] as PageResponse<Article>;
+    hindiPage = res[2] as PageResponse<Article>;
+    shows = (res[3] as any[]) || [];
+    videos = (res[4] as any[]) || [];
+    opinionPage = res[5] as PageResponse<Article>;
+  } catch {
+    featured = null;
+    latestPage = { content: [], totalElements: 0, totalPages: 0, size: 0, number: 0, first: true, last: true };
+    hindiPage = { content: [], totalElements: 0, totalPages: 0, size: 0, number: 0, first: true, last: true };
+    opinionPage = { content: [], totalElements: 0, totalPages: 0, size: 0, number: 0, first: true, last: true };
+    shows = [];
+    videos = [];
+  }
+
+  const latestNews = latestPage?.content || [];
   const sideHeroArticles = latestNews.slice(0, 3);
   const mainLatestNews = latestNews.slice(0, 6);
+  const hindiArticles = (hindiPage?.content || []).filter(
+    (a: Article) => a.language === "HI" || a.language === "BOTH"
+  ).slice(0, 3);
+  const opinionArticles = opinionPage?.content || [];
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 py-6 space-y-10">
@@ -71,7 +89,7 @@ export default async function Home() {
           <section>
             <SectionHeader title="Latest News" link="/category/india" />
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {mainLatestNews.map(article => (
+              {mainLatestNews.map((article: Article) => (
                 <NewsCard key={article.id} article={article} variant="default" />
               ))}
             </div>
@@ -87,7 +105,7 @@ export default async function Home() {
           <section>
             <SectionHeader title="Opinion & Analysis" className="mt-8" link="/category/opinion" />
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {opinionArticles.map(article => (
+              {opinionArticles.map((article: Article) => (
                 <OpinionCard key={article.id} article={article} />
               ))}
             </div>
@@ -157,16 +175,16 @@ export default async function Home() {
             className="!border-ink"
           />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
-            {hindiArticles.map((article) => (
+            {hindiArticles.map((article: Article) => (
               <Link
                 key={article.id}
                 href={`/article/${article.slug}`}
                 className="flex gap-5 group"
               >
                 <div className="relative w-[160px] md:w-[200px] aspect-[4/3] shrink-0 rounded-lg overflow-hidden shadow-sm">
-                  {article.imageUrl && (
+                  {article.featureImageUrl && (
                     <Image
-                      src={article.imageUrl}
+                      src={article.featureImageUrl}
                       alt={article.title}
                       fill
                       className="object-cover group-hover:scale-110 transition-transform duration-700"

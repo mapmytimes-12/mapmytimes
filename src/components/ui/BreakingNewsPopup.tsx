@@ -1,16 +1,15 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { useState, useEffect } from "react";
 import { Article } from "@/types";
 import Image from "next/image";
 import Link from "next/link";
 import { X, Zap } from "lucide-react";
+import { getBreakingArticles } from "@/lib/api/contentApi";
 
 export default function BreakingNewsPopup() {
   const [article, setArticle] = useState<Article | null>(null);
   const [isVisible, setIsVisible] = useState(false);
-  const supabase = useMemo(() => createClient(), []);
 
   useEffect(() => {
     const checkPopup = async () => {
@@ -19,61 +18,22 @@ export default function BreakingNewsPopup() {
       const thirtyMinutes = 30 * 60 * 1000;
 
       if (!lastShown || now - parseInt(lastShown) > thirtyMinutes) {
-        // Fetch latest breaking article
-        const { data, error } = await supabase
-          .from('articles')
-          .select('*, categories(*), authors(*)')
-          .eq('status', 'published')
-          .eq('is_breaking', true)
-          .order('published_at', { ascending: false })
-          .limit(1)
-          .maybeSingle() as { data: any | null; error: any };
-
-        if (!error && data) {
-          setArticle({
-            id: data.id,
-            slug: data.slug,
-            title: data.title,
-            titleHindi: data.title_hindi,
-            excerpt: data.excerpt,
-            content: data.content,
-            categoryId: data.category_id,
-            authorId: data.author_id,
-            publishedAt: data.published_at,
-            imageUrl: data.image_url,
-            tags: data.tags,
-            lang: data.lang,
-            isBreaking: data.is_breaking,
-            isFeatured: data.is_featured,
-            readTime: data.read_time,
-            views: data.views || 0,
-            status: data.status,
-            createdAt: data.created_at,
-            category: data.categories ? {
-              id: data.categories.id,
-              slug: data.categories.slug,
-              name: data.categories.name,
-              nameHindi: data.categories.name_hindi,
-              color: data.categories.color,
-            } : undefined,
-            author: data.authors ? {
-              id: data.authors.id,
-              name: data.authors.name,
-              nameHindi: data.authors.name_hindi,
-              role: data.authors.role,
-              avatarUrl: data.authors.avatar_url,
-              bio: data.authors.bio,
-              userId: data.authors.user_id,
-            } : undefined,
-          });
-          setIsVisible(true);
-          localStorage.setItem("last_popup_shown", now.toString());
+        try {
+          const articles = (await getBreakingArticles()) as Article[];
+          const latest = articles?.[0] || null;
+          if (latest) {
+            setArticle(latest);
+            setIsVisible(true);
+            localStorage.setItem("last_popup_shown", now.toString());
+          }
+        } catch {
+          setArticle(null);
         }
       }
     };
 
     checkPopup();
-  }, [supabase]);
+  }, []);
 
   if (!isVisible || !article) return null;
 
@@ -96,10 +56,10 @@ export default function BreakingNewsPopup() {
 
         {/* Content */}
         <div className="p-8 space-y-6">
-          {article.imageUrl && (
+          {article.featureImageUrl && (
             <div className="relative aspect-video rounded-2xl overflow-hidden shadow-lg">
               <Image 
-                src={article.imageUrl} 
+                src={article.featureImageUrl} 
                 alt={article.title} 
                 fill 
                 className="object-cover"
@@ -108,8 +68,8 @@ export default function BreakingNewsPopup() {
           )}
 
           <div className="space-y-3">
-            <h2 className={`text-2xl font-playfair font-black text-ink dark:text-white leading-tight ${article.lang === 'hi' ? 'font-deva' : ''}`}>
-              {article.lang === 'hi' ? article.titleHindi || article.title : article.title}
+            <h2 className={`text-2xl font-playfair font-black text-ink dark:text-white leading-tight ${article.language === "HI" ? "font-deva" : ""}`}>
+              {article.language === "HI" ? article.titleHindi || article.title : article.title}
             </h2>
             {article.excerpt && (
               <p className="text-gray dark:text-white/50 text-sm line-clamp-2 leading-relaxed">

@@ -1,21 +1,20 @@
 "use client";
 
 import { useState, Suspense } from "react";
-import { createClient } from "@/utils/supabase/client";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { Mail, Lock, Loader2 } from "lucide-react";
+import { loginUser } from "@/lib/api/authApi";
 
 function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const supabase = createClient();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirectTo = searchParams.get("redirect") || "/";
+  const redirectTo = searchParams.get("redirect") || "/dashboard";
   const { showToast } = useToast();
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -23,18 +22,21 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-
-      if (error) throw error;
-
-      showToast("Logged in successfully!", "success");
+      const data = await loginUser({ email, password });
+      const firstName =
+        (data?.user?.firstName || email).toString().split(" ").filter(Boolean)[0] || "User";
+      showToast(`Welcome back, ${firstName}!`, "success");
       router.push(redirectTo);
       router.refresh();
     } catch (error: any) {
-      showToast(error.message || "Failed to login", "error");
+      const msg = error?.response?.data?.message;
+      if (msg === "Email not verified") {
+        showToast("Please verify your email first. Check your inbox.", "error");
+      } else if (msg === "Invalid credentials") {
+        showToast("Wrong email or password.", "error");
+      } else {
+        showToast("Login failed. Please try again.", "error");
+      }
     } finally {
       setLoading(false);
     }

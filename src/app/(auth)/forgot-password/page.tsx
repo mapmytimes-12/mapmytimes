@@ -1,18 +1,16 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/utils/supabase/client";
-import Link from "next/navigation";
 import Button from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { Mail, ArrowLeft, CheckCircle2 } from "lucide-react";
 import NextLink from "next/link";
+import { forgotPassword } from "@/lib/api/authApi";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const supabase = createClient();
   const { showToast } = useToast();
 
   const handleResetPassword = async (e: React.FormEvent) => {
@@ -20,16 +18,11 @@ export default function ForgotPasswordPage() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/auth/callback?next=/profile/settings`,
-      });
-
-      if (error) throw error;
-
+      await forgotPassword(email);
       setIsSubmitted(true);
       showToast("Reset link sent to your email!", "success");
     } catch (error: any) {
-      showToast(error.message || "Failed to send reset link", "error");
+      showToast(error?.response?.data?.message || "Failed to send reset link", "error");
     } finally {
       setLoading(false);
     }

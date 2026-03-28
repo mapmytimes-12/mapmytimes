@@ -1,17 +1,29 @@
 import { MetadataRoute } from 'next'
-import { getArticleSlugs, getCategories } from '@/lib/supabase/queries'
+import { getCategories, getPublishedArticles } from '@/lib/api/contentApi'
+import type { Article, Category, PageResponse } from '@/types'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mapmytimes.netlify.app'
-  const articles = await getArticleSlugs()
-  const categories = await getCategories()
+  let articles: Article[] = []
+  let categories: Category[] = []
+  try {
+    const [articlesRes, categoriesRes] = await Promise.all([
+      getPublishedArticles(0, 200, 'publishedAt,desc'),
+      getCategories(),
+    ])
+    articles = ((articlesRes as PageResponse<Article>)?.content || []) as Article[]
+    categories = (categoriesRes || []) as Category[]
+  } catch {
+    articles = []
+    categories = []
+  }
 
-  const articleEntries: MetadataRoute.Sitemap = articles.map((article: any) => ({
+  const articleEntries: MetadataRoute.Sitemap = articles.map((article) => ({
     url: `${baseUrl}/article/${article.slug}`,
-    lastModified: new Date(article.published_at),
+    lastModified: new Date(article.updatedAt || article.publishedAt || article.createdAt),
   }))
 
-  const categoryEntries: MetadataRoute.Sitemap = categories.map((category: any) => ({
+  const categoryEntries: MetadataRoute.Sitemap = categories.map((category) => ({
     url: `${baseUrl}/category/${category.slug}`,
     lastModified: new Date(),
   }))

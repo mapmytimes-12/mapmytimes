@@ -1,12 +1,13 @@
 import { Role } from "@/types";
 
 export function normalizeRole(role: unknown): Role {
-  if (!role) return "INTERN";
-  if (typeof role !== "string") return "INTERN";
+  if (!role) return "USER";
+  if (typeof role !== "string") return "USER";
 
   const r = role.trim();
   const upper = r.toUpperCase();
   if (
+    upper === "USER" ||
     upper === "INTERN" ||
     upper === "REPORTER" ||
     upper === "SR_REPORTER" ||
@@ -22,9 +23,8 @@ export function normalizeRole(role: unknown): Role {
   if (lower === "journalist") return "REPORTER";
   if (lower === "editor") return "EDITOR";
   if (lower === "admin") return "ADMIN";
-  if (lower === "reader") return "INTERN";
+  if (lower === "reader" || lower === "user") return "USER";
   if (lower === "super_admin" || lower === "superadmin") return "SUPER_ADMIN";
 
-  return "INTERN";
+  return "USER";
 }
-

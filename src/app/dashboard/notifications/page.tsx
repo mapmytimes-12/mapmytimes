@@ -1,195 +1,199 @@
-"use client";
+'use client'
+import { useState, useEffect } from 'react'
+import Link from 'next/link'
+import { Check, Trash2 } from 'lucide-react'
+import { getNotifications, markNotificationRead,
+  markAllNotificationsRead, deleteNotification }
+  from '@/lib/api/notificationApi'
+import { useStompNotifications }
+  from '@/lib/websocket/useStompNotifications'
+import { formatRelativeTime } from '@/lib/utils'
 
-import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
-import clsx from "clsx";
-import { formatDistanceToNow } from "date-fns";
-import { Bell, Check, Clock, FileText, Send, Shield, UserCog, X } from "lucide-react";
-
-import { useAuth } from "@/components/auth/AuthProvider";
-import { useToast } from "@/components/ui/Toast";
-import {
-  getNotifications,
-  markAllNotificationsRead,
-  markNotificationRead,
-} from "@/utils/supabase/queries";
-
-type FilterKey = "all" | "unread" | "articles" | "assignments" | "system";
-
-const FILTERS: { key: FilterKey; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "unread", label: "Unread" },
-  { key: "articles", label: "Articles" },
-  { key: "assignments", label: "Assignments" },
-  { key: "system", label: "System" },
-];
-
-type NotificationType =
-  | "article_submitted"
-  | "article_approved"
-  | "article_rejected"
-  | "revision_requested"
-  | "story_assigned"
-  | "article_published"
-  | "role_changed";
-
-function iconForType(type: NotificationType) {
-  if (type === "story_assigned") return Send;
-  if (type === "role_changed") return UserCog;
-  if (type === "article_published") return Check;
-  if (type === "article_rejected") return X;
-  if (type === "revision_requested") return FileText;
-  if (type === "article_approved") return Shield;
-  return Clock;
-}
-
-function iconColorForType(type: NotificationType) {
-  if (type === "article_published") return "text-green-600";
-  if (type === "article_rejected") return "text-red";
-  if (type === "revision_requested") return "text-amber-600";
-  if (type === "story_assigned") return "text-purple-600";
-  if (type === "role_changed") return "text-blue-600";
-  if (type === "article_approved") return "text-gold";
-  return "text-gray";
-}
-
-function mapFilterToTypes(filter: FilterKey): NotificationType[] | null {
-  if (filter === "articles") {
-    return ["article_submitted", "article_approved", "article_rejected", "revision_requested", "article_published"];
-  }
-  if (filter === "assignments") return ["story_assigned"];
-  if (filter === "system") return ["role_changed"];
-  return null;
-}
+const FILTERS = [
+  'ALL',
+  'UNREAD',
+  'BREAKING_NEWS',
+  'NEW_ARTICLE',
+  'COMMENT_REPLY',
+  'SYSTEM',
+] as const
 
 export default function NotificationsPage() {
-  const { user, loading } = useAuth();
-  const { showToast } = useToast();
-  const [filter, setFilter] = useState<FilterKey>("all");
-  const [items, setItems] = useState<any[]>([]);
-  const [fetching, setFetching] = useState(true);
-
-  const load = useCallback(async () => {
-    if (!user) return;
-    setFetching(true);
-    try {
-      const unreadOnly = filter === "unread";
-      const data = await getNotifications({ unreadOnly });
-      const types = mapFilterToTypes(filter);
-      const filtered = types ? data.filter((n: any) => types.includes(n.type)) : data;
-      setItems(filtered);
-    } catch (e: any) {
-      showToast(e.message || "Failed to load notifications", "error");
-    } finally {
-      setFetching(false);
-    }
-  }, [filter, showToast, user]);
+  const [notifs, setNotifs] = useState<any[]>([])
+  const [page, setPage] = useState(0)
+  const [total, setTotal] = useState(0)
+  const [filter, setFilter] = useState('ALL')
+  const { notifications: live } =
+    useStompNotifications()
 
   useEffect(() => {
-    if (!loading && user) load();
-  }, [load, loading, user]);
+    getNotifications(page, 20).then(d => {
+      setNotifs(d.content || [])
+      setTotal(d.totalElements || 0)
+    }).catch(() => {})
+  }, [page])
+
+  const all = [
+    ...live.filter(l =>
+      !notifs.find(n => n.id === l.id)),
+    ...notifs
+  ]
+
+  const filtered = filter === 'ALL' ? all
+    : filter === 'UNREAD' ? all.filter(n => !n.read)
+    : all.filter(n => n.type === filter)
+
+  const typeColor = (t: string) => ({
+    BREAKING_NEWS: 'bg-red-100 text-red-700',
+    NEW_ARTICLE:   'bg-blue-100 text-blue-700',
+    COMMENT_REPLY: 'bg-green-100 text-green-700',
+    SYSTEM:        'bg-gray-100 text-gray-600'
+  }[t] || 'bg-gray-100 text-gray-600')
+
+  const typeIcon = (t: string) => ({
+    BREAKING_NEWS:'🔴', NEW_ARTICLE:'📰',
+    COMMENT_REPLY:'💬', SYSTEM:'🔔'
+  }[t] || '🔔')
 
   const markRead = async (id: string) => {
-    try {
-      await markNotificationRead(id);
-      await load();
-    } catch (e: any) {
-      showToast(e.message || "Failed to mark read", "error");
-    }
-  };
+    await markNotificationRead(id)
+    setNotifs(p => p.map(n => n.id === id ? { ...n, read: true } : n))
+  }
 
   const markAll = async () => {
-    try {
-      await markAllNotificationsRead();
-      await load();
-      showToast("All notifications marked read", "success");
-    } catch (e: any) {
-      showToast(e.message || "Failed to mark all read", "error");
-    }
-  };
+    await markAllNotificationsRead()
+    setNotifs(p => p.map(n => ({ ...n, read: true })))
+  }
 
-  if (loading) return null;
+  const remove = async (id: string) => {
+    await deleteNotification(id)
+    setNotifs(p => p.filter(n => n.id !== id))
+  }
+
+  const canPrev = page > 0
+  const canNext = (page + 1) * 20 < total
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-6">
-        <div className="space-y-1">
-          <div className="flex items-center gap-3">
-            <Bell size={22} className="text-red" />
-            <h1 className="font-playfair text-3xl font-black text-ink dark:text-white italic">Notifications</h1>
-          </div>
-          <p className="text-sm text-gray dark:text-gray-lt">All updates from editorial workflow and system.</p>
-        </div>
-        <button onClick={markAll} className="text-[11px] font-black uppercase tracking-widest text-red hover:underline">
-          Mark all read
-        </button>
-      </div>
-
-      <div className="flex gap-2 overflow-x-auto no-scrollbar">
-        {FILTERS.map((f) => (
+      <div className="flex flex-wrap items-center gap-2">
+        {FILTERS.map((t) => (
           <button
-            key={f.key}
-            onClick={() => setFilter(f.key)}
-            className={clsx(
-              "px-5 py-2.5 rounded-full border text-[11px] font-black uppercase tracking-widest transition-all whitespace-nowrap",
-              filter === f.key
-                ? "bg-ink dark:bg-white text-white dark:text-ink border-ink dark:border-white"
-                : "bg-white dark:bg-[#1C1C1C] text-gray dark:text-gray-lt border-gray-lt/20 dark:border-white/10 hover:border-ink dark:hover:border-white"
-            )}
+            key={t}
+            onClick={() => setFilter(t)}
+            className={`px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-widest border transition-all
+              ${filter === t ? 'bg-ink text-white border-ink' : 'bg-white dark:bg-[#1C1C1C] text-gray dark:text-gray-lt border-gray-lt/20 dark:border-white/10'}`}
           >
-            {f.label}
+            {t.replace('_', ' ')}
           </button>
         ))}
       </div>
 
-      {fetching ? (
-        <div className="bg-white dark:bg-[#1C1C1C] border border-gray-lt/10 dark:border-white/10 rounded-2xl p-10 text-gray dark:text-gray-lt">
-          Loading…
+      <div className="bg-white dark:bg-[#1C1C1C] rounded-xl border border-gray-lt/10 dark:border-white/10 shadow-sm overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left">
+            <thead className="bg-paper-warm/50 dark:bg-black/20">
+              <tr className="text-[11px] font-black uppercase tracking-widest text-gray dark:text-gray-lt">
+                <th className="px-4 py-3">Type</th>
+                <th className="px-4 py-3">Title</th>
+                <th className="px-4 py-3">Message</th>
+                <th className="px-4 py-3">Time</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-lt/10 dark:divide-white/10">
+              {filtered.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-6 py-10 text-center text-sm text-gray dark:text-gray-lt">
+                    No notifications.
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((n: any) => (
+                  <tr key={n.id} className="text-[13px] text-ink dark:text-white/90">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <span className={`w-8 h-8 rounded-full flex items-center justify-center text-[14px] ${typeColor(n.type)}`}>
+                          {typeIcon(n.type)}
+                        </span>
+                        <span className="text-[11px] font-bold text-gray dark:text-gray-lt">{n.type}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-semibold">
+                      {n.link ? (
+                        <Link href={n.link} className="hover:underline">
+                          {n.title}
+                        </Link>
+                      ) : (
+                        n.title
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-gray dark:text-gray-lt">
+                      <div className="line-clamp-2">{n.message}</div>
+                    </td>
+                    <td className="px-4 py-3 text-gray dark:text-gray-lt">
+                      {formatRelativeTime(n.createdAt || n.created_at || '')}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-block w-2 h-2 rounded-full ${n.read ? 'bg-gray-300' : 'bg-red'}`} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        {!n.read && (
+                          <button
+                            onClick={() => void markRead(n.id)}
+                            className="w-8 h-8 rounded-lg border border-gray-lt/20 dark:border-white/10 hover:border-ink dark:hover:border-white flex items-center justify-center"
+                            aria-label="Mark read"
+                          >
+                            <Check size={14} />
+                          </button>
+                        )}
+                        <button
+                          onClick={() => void remove(n.id)}
+                          className="w-8 h-8 rounded-lg border border-gray-lt/20 dark:border-white/10 hover:border-red flex items-center justify-center"
+                          aria-label="Delete"
+                        >
+                          <Trash2 size={14} className="text-red" />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
         </div>
-      ) : items.length > 0 ? (
-        <div className="bg-white dark:bg-[#1C1C1C] border border-gray-lt/10 dark:border-white/10 rounded-2xl shadow-sm overflow-hidden">
-          <div className="divide-y divide-gray-lt/5 dark:divide-white/5">
-            {items.map((n: any) => {
-              const Icon = iconForType(n.type);
-              const href = n.article_id ? `/dashboard/articles/${n.article_id}/edit` : "/dashboard";
-              return (
-                <div key={n.id} className="px-6 py-5 flex items-start justify-between gap-6 hover:bg-paper-warm/30 dark:hover:bg-white/5 transition-colors">
-                  <Link href={href} className="flex items-start gap-4 min-w-0">
-                    <div className="w-10 h-10 rounded-2xl bg-paper-warm/40 dark:bg-black/30 border border-gray-lt/10 dark:border-white/10 flex items-center justify-center shrink-0">
-                      <Icon size={16} className={clsx(iconColorForType(n.type))} />
-                    </div>
-                    <div className="min-w-0 space-y-1">
-                      <p className="text-sm font-black text-ink dark:text-white truncate">
-                        {n.title}
-                      </p>
-                      <p className="text-[12px] text-gray dark:text-gray-lt line-clamp-2">
-                        {n.message}
-                      </p>
-                      <p className="text-[10px] font-bold uppercase tracking-widest text-gray-lt">
-                        {formatDistanceToNow(new Date(n.created_at))} ago
-                      </p>
-                    </div>
-                  </Link>
-                  <div className="shrink-0 flex items-center gap-3">
-                    {!n.read && (
-                      <button
-                        onClick={() => markRead(n.id)}
-                        className="text-[10px] font-black uppercase tracking-widest text-red hover:underline"
-                      >
-                        Mark read
-                      </button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+      </div>
+
+      <div className="flex items-center justify-between gap-4">
+        <div className="text-[12px] text-gray dark:text-gray-lt">
+          Showing {notifs.length} of {total}
         </div>
-      ) : (
-        <div className="bg-white dark:bg-[#1C1C1C] border-2 border-dashed border-gray-lt/20 dark:border-white/10 rounded-2xl p-16 text-center text-gray dark:text-gray-lt">
-          No notifications.
+        <div className="flex items-center gap-2">
+          <button
+            disabled={!canPrev}
+            onClick={() => setPage((p) => Math.max(0, p - 1))}
+            className={`px-4 h-9 rounded-lg border text-[12px] font-bold
+              ${canPrev ? 'bg-white dark:bg-[#1C1C1C] border-gray-lt/20 dark:border-white/10' : 'opacity-40 pointer-events-none bg-white dark:bg-[#1C1C1C] border-gray-lt/20 dark:border-white/10'}`}
+          >
+            Prev
+          </button>
+          <button
+            disabled={!canNext}
+            onClick={() => setPage((p) => p + 1)}
+            className={`px-4 h-9 rounded-lg border text-[12px] font-bold
+              ${canNext ? 'bg-white dark:bg-[#1C1C1C] border-gray-lt/20 dark:border-white/10' : 'opacity-40 pointer-events-none bg-white dark:bg-[#1C1C1C] border-gray-lt/20 dark:border-white/10'}`}
+          >
+            Next
+          </button>
+          <button
+            onClick={() => void markAll()}
+            className="px-4 h-9 rounded-lg bg-ink text-white text-[12px] font-bold"
+          >
+            Mark all read
+          </button>
         </div>
-      )}
+      </div>
     </div>
-  );
+  )
 }

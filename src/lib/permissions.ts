@@ -2,9 +2,10 @@
 
 import { Permission, Role } from "@/types";
 import { normalizeRole } from "@/lib/role";
-import { useAuth } from "@/components/auth/AuthProvider";
+import { useAuth } from "@/lib/auth/useAuth";
 
 export const ROLE_PERMISSIONS: Record<Role, Permission[]> = {
+  USER: [],
   INTERN: ['article:create', 'article:edit_own', 'article:submit_review'],
   REPORTER: ['article:create', 'article:edit_own', 'article:edit_own_published', 'article:submit_review'],
   SR_REPORTER: ['article:create', 'article:edit_own', 'article:submit_review', 'story:assign', 'user:view'],
@@ -69,5 +70,6 @@ export function hasPermission(role: Role | null | undefined, permission: Permiss
 
 export function usePermission(permission: Permission) {
   const { user } = useAuth();
-  return hasPermission(user?.role ?? null, permission);
+  const role = normalizeRole(user?.roles?.[0]);
+  return hasPermission(role ?? null, permission);
 }

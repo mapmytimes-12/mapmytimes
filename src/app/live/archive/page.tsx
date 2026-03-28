@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import clsx from "clsx";
@@ -21,8 +21,8 @@ const SHOW_FILTERS = [
 ];
 
 export default function LiveArchivePage() {
-  const supabase = useMemo(() => createClient(), []);
   const { showToast } = useToast();
+  const [supabase, setSupabase] = useState<any>(null);
 
   const [videos, setVideos] = useState<Video[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,6 +31,15 @@ export default function LiveArchivePage() {
   const [selectedShow, setSelectedShow] = useState<string>("");
 
   useEffect(() => {
+    try {
+      setSupabase(createClient());
+    } catch {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!supabase) return;
     let isActive = true;
 
     const run = async () => {
@@ -218,4 +227,3 @@ export default function LiveArchivePage() {
     </main>
   );
 }
-

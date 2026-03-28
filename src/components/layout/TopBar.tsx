@@ -3,59 +3,13 @@
 import { format } from "date-fns";
 import { Youtube, Instagram, MessageCircle } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { useMemo } from "react";
+import { useAuth } from "@/lib/auth/useAuth";
 
 export default function TopBar() {
   const currentDate = useMemo(() => format(new Date(), "EEEE, MMMM d, yyyy"), []);
-  const [user, setUser] = useState<any>(null);
-  const [profile, setProfile] = useState<{ name: string | null } | null>(null);
-
-  useEffect(() => {
-    const supabase = createClient();
-    let isActive = true;
-
-    const load = async () => {
-      const { data } = await supabase.auth.getSession();
-      const u = data.session?.user ?? null;
-      if (!isActive) return;
-      setUser(u);
-      if (!u) {
-        setProfile(null);
-        return;
-      }
-      const { data: p } = await (supabase.from("users") as any)
-        .select("name")
-        .eq("id", u.id)
-        .maybeSingle();
-      if (!isActive) return;
-      setProfile({ name: p?.name ?? null });
-    };
-
-    load();
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      const u = session?.user ?? null;
-      setUser(u);
-      if (!u) setProfile(null);
-      else {
-        (supabase.from("users") as any)
-          .select("name")
-          .eq("id", u.id)
-          .maybeSingle()
-          .then(({ data: p }: any) => setProfile({ name: p?.name ?? null }));
-      }
-    });
-
-    return () => {
-      isActive = false;
-      listener.subscription.unsubscribe();
-    };
-  }, []);
-
-  const firstName =
-    (profile?.name || user?.user_metadata?.full_name || user?.email || "User")
-      .split(" ")
-      .filter(Boolean)[0] || "User";
+  const { user, isAuthenticated } = useAuth();
+  const firstName = (user?.firstName || user?.email || "User").split(" ").filter(Boolean)[0] || "User";
 
   return (
     <div className="bg-[#EDE9E0] dark:bg-[#181818] border-b border-transparent dark:border-white/10 px-6 flex justify-between h-9 items-center text-[11.5px] text-gray dark:text-white/50 transition-colors duration-300">
@@ -75,7 +29,7 @@ export default function TopBar() {
           <Link href="/hindi" className="hover:text-red transition-colors">हिंदी</Link>
         </div>
 
-        {user ? (
+        {isAuthenticated ? (
           <span className="text-[11px] font-bold text-gray dark:text-white/50">
             Welcome, {firstName}
           </span>

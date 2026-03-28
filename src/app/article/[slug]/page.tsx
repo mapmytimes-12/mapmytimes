@@ -1,16 +1,17 @@
-import { getArticleBySlug, incrementViews, getTrendingArticles } from "@/lib/supabase/queries";
+import { getArticleBySlug, getPublishedArticles } from "@/lib/api/contentApi";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import { format } from "date-fns";
 import CategoryBadge from "@/components/ui/CategoryBadge";
 import ShareBar from "@/components/news/ShareBar";
 import SaveButton from "@/components/ui/SaveButton";
-import CommentSection from "@/components/ui/CommentSection";
-import HistoryTracker from "@/components/ui/HistoryTracker";
+import ArticleClient from "@/components/article/ArticleClient";
 import NewsCard from "@/components/ui/NewsCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import TrendingWidget from "@/components/ui/TrendingWidget";
 import { Metadata } from "next";
+import TrackArticleView from "@/components/news/TrackArticleView";
+import type { Article, PageResponse } from "@/types";
 
 export const revalidate = 300; // 5 min refresh
 
@@ -21,7 +22,7 @@ interface ArticlePageProps {
 }
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
-  const article = await getArticleBySlug(params.slug);
+  const article = (await getArticleBySlug(params.slug)) as Article | null;
   if (!article) return { title: "Article Not Found" };
 
   return {
@@ -30,24 +31,24 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
     openGraph: {
       title: article.title,
       description: article.excerpt || "",
-      images: [article.imageUrl || "/og-image.jpg"],
+      images: [article.featureImageUrl || "/og-image.jpg"],
     },
   };
 }
 
 export default async function ArticlePage({ params }: ArticlePageProps) {
-  const article = await getArticleBySlug(params.slug);
+  const article = (await getArticleBySlug(params.slug)) as Article | null;
 
   if (!article) {
     notFound();
   }
 
-  // Increment views in the background
-  incrementViews(params.slug);
+  const relatedRes = (await getPublishedArticles(0, 3)) as PageResponse<Article>;
+  const related = relatedRes?.content || [];
 
   return (
     <main className="max-w-[1280px] mx-auto px-6 py-10 min-h-screen transition-colors duration-300">
-      <HistoryTracker articleId={article.id} />
+      <TrackArticleView articleId={article.id} />
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-12">
         {/* ARTICLE COLUMN */}
         <article className="space-y-8">
@@ -60,8 +61,8 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
               </span>
             </div>
             
-            <h1 className={`font-playfair text-4xl md:text-5xl lg:text-6xl font-black text-ink dark:text-white leading-[1.1] ${article.lang === 'hi' ? 'font-deva' : ''}`}>
-              {article.lang === 'hi' ? article.titleHindi || article.title : article.title}
+            <h1 className={`font-playfair text-4xl md:text-5xl lg:text-6xl font-black text-ink dark:text-white leading-[1.1] ${article.language === "HI" ? "font-deva" : ""}`}>
+              {article.language === "HI" ? article.titleHindi || article.title : article.title}
             </h1>
 
             {article.excerpt && (
@@ -88,10 +89,10 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
           </div>
 
           {/* Featured Image */}
-          {article.imageUrl && (
+          {article.featureImageUrl && (
             <div className="relative aspect-video rounded-3xl overflow-hidden shadow-2xl">
               <Image 
-                src={article.imageUrl} 
+                src={article.featureImageUrl} 
                 alt={article.title} 
                 fill 
                 className="object-cover"
@@ -103,24 +104,27 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
           {/* Body Content */}
           <div 
-            className={`prose dark:prose-invert max-w-none ${article.lang === 'hi' ? 'font-deva' : ''}`}
-            dangerouslySetInnerHTML={{ __html: article.content || '' }}
+            className={`prose dark:prose-invert max-w-none ${article.language === "HI" ? "font-deva" : ""}`}
+            dangerouslySetInnerHTML={{ __html: article.content || "" }}
           />
 
           {/* Tags */}
           {article.tags && article.tags.length > 0 && (
             <div className="pt-10 border-t border-gray-lt/10 dark:border-white/5 flex flex-wrap gap-2">
-              {article.tags.map(tag => (
-                <span key={tag} className="bg-paper-warm dark:bg-[#1C1C1C] px-4 py-1.5 rounded-full text-xs font-bold text-gray dark:text-gray-lt hover:text-red transition-colors cursor-pointer">
-                  #{tag}
-                </span>
+              {article.tags.map((tag) => (
+                <a
+                  key={tag.id}
+                  href={`/tags/${tag.slug}`}
+                  className="bg-paper-warm dark:bg-[#1C1C1C] px-4 py-1.5 rounded-full text-xs font-bold text-gray dark:text-gray-lt hover:text-red transition-colors"
+                >
+                  #{tag.name}
+                </a>
               ))}
             </div>
           )}
 
-          {/* Comment Section */}
           <div className="pt-16 border-t border-gray-lt/10 dark:border-white/5">
-            <CommentSection articleSlug={article.slug} />
+            <ArticleClient articleId={article.id} slug={article.slug} />
           </div>
         </article>
 
@@ -128,6 +132,16 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         <aside className="space-y-10">
           <div className="sticky top-28 space-y-10">
             <TrendingWidget />
+            {related.length > 0 && (
+              <div className="bg-white dark:bg-[#1C1C1C] rounded-3xl border border-gray-lt/10 dark:border-white/10 p-6 space-y-4">
+                <SectionHeader title="More Stories" link="/" className="mb-2" />
+                <div className="space-y-4">
+                  {related.map((a) => (
+                    <NewsCard key={a.id} article={a} variant="wide" />
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="bg-ink dark:bg-black text-white p-8 rounded-3xl space-y-4 border border-white/5 shadow-2xl">
               <h3 className="font-playfair text-2xl font-black italic">MapMyTimes Daily</h3>
               <p className="text-sm text-white/70 leading-relaxed">

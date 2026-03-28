@@ -22,9 +22,9 @@ export default function HeroGrid({ featured, sideArticles }: HeroGridProps) {
         href={`/article/${featured.slug}`}
         className="relative group overflow-hidden h-[400px] lg:h-[520px] bg-ink dark:bg-black"
       >
-        {featured.imageUrl && (
+        {featured.featureImageUrl && (
           <Image
-            src={featured.imageUrl}
+            src={featured.featureImageUrl}
             alt={featured.title}
             fill
             className="object-cover group-hover:scale-105 transition-transform duration-700 opacity-90"
@@ -39,9 +39,9 @@ export default function HeroGrid({ featured, sideArticles }: HeroGridProps) {
           )}
           <h1 className={clsx(
             "text-2xl lg:text-[32px] font-black text-white leading-tight max-w-3xl",
-            featured.lang === 'hi' ? "font-deva" : "font-playfair"
+            featured.language === "HI" ? "font-deva" : "font-playfair"
           )}>
-            {featured.title}
+            {featured.language === "HI" ? featured.titleHindi || featured.title : featured.title}
           </h1>
           <div className="flex items-center gap-3 text-white/65 text-xs font-medium">
             <span>{featured.author?.name}</span>
@@ -60,9 +60,9 @@ export default function HeroGrid({ featured, sideArticles }: HeroGridProps) {
             className="flex bg-white dark:bg-[#1C1C1C] h-full lg:h-[calc(520px/3)] group hover:bg-paper dark:hover:bg-[#252525] transition-colors overflow-hidden"
           >
             <div className="relative w-[120px] h-full shrink-0">
-              {article.imageUrl && (
+              {article.featureImageUrl && (
                 <Image
-                  src={article.imageUrl}
+                  src={article.featureImageUrl}
                   alt={article.title}
                   fill
                   className="object-cover group-hover:scale-110 transition-transform duration-500"
@@ -78,9 +78,9 @@ export default function HeroGrid({ featured, sideArticles }: HeroGridProps) {
               )}
               <h3 className={clsx(
                 "text-[14.5px] font-bold leading-snug line-clamp-2 group-hover:text-red transition-colors dark:text-white/90",
-                article.lang === 'hi' ? "font-deva" : "font-playfair"
+                article.language === "HI" ? "font-deva" : "font-playfair"
               )}>
-                {article.title}
+                {article.language === "HI" ? article.titleHindi || article.title : article.title}
               </h3>
               <span className="text-[11px] text-gray-lt dark:text-gray-lt">
                 {article.publishedAt ? format(new Date(article.publishedAt), "h:mm a") : ""}

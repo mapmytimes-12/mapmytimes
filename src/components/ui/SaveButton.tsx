@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { useState, useEffect } from "react";
 import { Bookmark, BookmarkCheck } from "lucide-react";
 import { useToast } from "@/components/ui/Toast";
 import clsx from "clsx";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/lib/auth/useAuth";
+import { addBookmark, checkBookmark, removeBookmark } from "@/lib/api/contentApi";
 
 interface SaveButtonProps {
   articleId: string;
@@ -15,29 +16,25 @@ interface SaveButtonProps {
 export default function SaveButton({ articleId, className }: SaveButtonProps) {
   const [isSaved, setIsSaved] = useState(false);
   const [loading, setLoading] = useState(false);
-  const supabase = useMemo(() => createClient(), []);
   const { showToast } = useToast();
   const pathname = usePathname();
+  const { user, isAuthenticated } = useAuth();
+  const userId = user?.id || null;
 
   useEffect(() => {
     let isActive = true;
 
     const run = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+      if (!isAuthenticated || !userId) {
+        if (isActive) setIsSaved(false);
+        return;
+      }
 
       try {
-        const { data, error } = await supabase
-          .from('saved_articles')
-          .select('id')
-          .eq('user_id', user.id)
-          .eq('article_id', articleId)
-          .maybeSingle();
-
-        if (error) throw error;
-        if (isActive) setIsSaved(!!data);
+        const data = await checkBookmark(articleId);
+        if (isActive) setIsSaved(!!data?.bookmarked);
       } catch (error) {
-        console.error('Error checking save status:', error);
+        if (isActive) setIsSaved(false);
       }
     };
 
@@ -45,15 +42,13 @@ export default function SaveButton({ articleId, className }: SaveButtonProps) {
     return () => {
       isActive = false;
     };
-  }, [articleId, supabase]);
+  }, [articleId, isAuthenticated, userId]);
 
   const handleToggleSave = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    
-    const { data: { user } } = await supabase.auth.getUser();
-    
-    if (!user) {
+
+    if (!isAuthenticated || !userId) {
       showToast("Login required to save articles", "error", {
         label: "Login",
         href: `/login?redirect=${encodeURIComponent(pathname || "/")}`,
@@ -64,20 +59,11 @@ export default function SaveButton({ articleId, className }: SaveButtonProps) {
     setLoading(true);
     try {
       if (isSaved) {
-        const { error } = await supabase
-          .from('saved_articles')
-          .delete()
-          .eq('user_id', user.id)
-          .eq('article_id', articleId);
-        
-        if (error) throw error;
+        await removeBookmark(articleId);
         setIsSaved(false);
         showToast("Article removed from bookmarks", "success");
       } else {
-        const { error } = await (supabase.from('saved_articles') as any)
-          .insert({ user_id: user.id, article_id: articleId });
-        
-        if (error) throw error;
+        await addBookmark(articleId);
         setIsSaved(true);
         showToast("Article saved to bookmarks", "success");
       }

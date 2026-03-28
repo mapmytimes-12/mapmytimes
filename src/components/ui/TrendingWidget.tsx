@@ -1,13 +1,20 @@
-import { getTrendingArticles } from "@/lib/supabase/queries";
+import { getPublishedArticles } from "@/lib/api/contentApi";
 import Link from "next/link";
 import clsx from "clsx";
+import type { Article } from "@/types";
 
 interface TrendingWidgetProps {
   className?: string;
 }
 
 export default async function TrendingWidget({ className }: TrendingWidgetProps) {
-  const trendingArticles = await getTrendingArticles(5);
+  let trendingArticles: Article[] = [];
+  try {
+    const trendingRes = await getPublishedArticles(0, 5, "viewCount,desc");
+    trendingArticles = (trendingRes?.content || []) as Article[];
+  } catch {
+    return null;
+  }
 
   if (trendingArticles.length === 0) return null;
 
@@ -18,7 +25,7 @@ export default async function TrendingWidget({ className }: TrendingWidgetProps)
       </div>
       <div className="divide-y dark:divide-white/5">
         {trendingArticles.map((article, index) => {
-          const isHindi = article.lang === 'hi';
+          const isHindi = article.language === "HI";
           return (
             <Link
               key={article.id}
@@ -36,7 +43,7 @@ export default async function TrendingWidget({ className }: TrendingWidgetProps)
                   {article.title}
                 </h4>
                 <p className="text-[11px] text-gray-lt dark:text-gray-lt/60">
-                  {article.author?.name} • {article.views} views
+                  {article.author?.name} • {article.viewCount} views
                 </p>
               </div>
             </Link>

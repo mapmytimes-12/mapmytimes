@@ -21,6 +21,10 @@ interface Toast {
 
 interface ToastContextType {
   showToast: (message: string, type: ToastType, action?: ToastAction) => void;
+  showRateLimitToast: () => void;
+  showServiceDownToast: () => void;
+  showSessionExpiredToast: () => void;
+  showServerErrorToast: () => void;
 }
 
 const ToastContext = createContext<ToastContextType | undefined>(undefined);
@@ -42,7 +46,15 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <ToastContext.Provider value={{ showToast }}>
+    <ToastContext.Provider
+      value={{
+        showToast,
+        showRateLimitToast: () => showToast("Too many requests. Please wait a moment.", "error"),
+        showServiceDownToast: () => showToast("Service unavailable. Try again shortly.", "error"),
+        showSessionExpiredToast: () => showToast("Session expired. Logging you out...", "error"),
+        showServerErrorToast: () => showToast("Server error. Our team has been notified.", "error"),
+      }}
+    >
       {children}
       <div className="fixed top-5 right-5 z-[100] flex flex-col gap-3 pointer-events-none">
         {toasts.map((toast) => (

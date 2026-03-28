@@ -20,9 +20,9 @@ export default function HindiSidebarWidget({ articles }: HindiSidebarWidgetProps
             className="flex gap-3 p-3 group hover:bg-paper dark:hover:bg-white/5 transition-colors"
           >
             <div className="relative w-[90px] h-[60px] shrink-0 rounded overflow-hidden">
-              {article.imageUrl && (
+              {article.featureImageUrl && (
                 <Image
-                  src={article.imageUrl}
+                  src={article.featureImageUrl}
                   alt={article.title}
                   fill
                   className="object-cover group-hover:scale-110 transition-transform duration-500"

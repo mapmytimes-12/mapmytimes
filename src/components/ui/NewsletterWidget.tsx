@@ -1,11 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { createClient } from "@/utils/supabase/client";
-import Button from "./Button";
 import clsx from "clsx";
-import { useRouter, usePathname } from "next/navigation";
-import { requireAuth } from "@/lib/requireAuth";
+import { subscribeNewsletter } from "@/lib/api/notificationApi";
 
 interface NewsletterWidgetProps {
   className?: string;
@@ -16,33 +13,23 @@ export default function NewsletterWidget({ className }: NewsletterWidgetProps) {
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const router = useRouter();
-  const pathname = usePathname();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const ok = await requireAuth(router, pathname || "/");
-    if (!ok) return;
+  const handleSubscribe = async () => {
+    if (!email || !email.includes("@")) {
+      setError("Valid email required");
+      return;
+    }
     setLoading(true);
     setError(null);
-
-    const supabase = createClient();
-
     try {
-      const { error: insertError } = await (supabase.from('newsletter_subscribers') as any)
-        .insert({ email });
-
-      if (insertError) {
-        if (insertError.code === '23505') {
-          throw new Error("You're already subscribed!");
-        }
-        throw insertError;
-      }
-
+      await subscribeNewsletter(email);
       setSuccess(true);
       setEmail("");
     } catch (err: any) {
-      setError(err.message || "Something went wrong. Please try again.");
+      const s = err.response?.status;
+      if (s === 409) setError("Already subscribed!");
+      else if (s === 400) setError("Invalid email.");
+      else setError("Subscribe failed. Try again.");
     } finally {
       setLoading(false);
     }
@@ -60,28 +47,20 @@ export default function NewsletterWidget({ className }: NewsletterWidgetProps) {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-3">
+      <div className="mt-6 space-y-3">
         {success ? (
           <div className="bg-green-50 text-green-700 p-4 rounded text-sm font-medium border border-green-200">
             ✓ Successfully subscribed to the morning brief!
           </div>
         ) : (
           <>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="Enter your email address"
-              className="w-full border border-gray-lt/20 dark:border-white/10 rounded px-4 py-2.5 text-[13px] focus:border-red outline-none transition-all bg-white dark:bg-[#141414] dark:text-white dark:placeholder:text-white/30"
-              required
-            />
-            <Button
-              type="submit"
-              loading={loading}
-              className="w-full !bg-red hover:!bg-red-dark h-11"
-            >
-              Subscribe Now
-            </Button>
+            <input type="email" value={email}
+              onChange={e => setEmail(e.target.value)}
+              placeholder="your@email.com"
+              className="newsletter-input" />
+            <button onClick={handleSubscribe} disabled={loading}>
+              {loading ? 'Subscribing...' : 'Subscribe Free →'}
+            </button>
             {error && (
               <p className="text-red text-[11px] font-medium text-center">
                 {error}
@@ -89,7 +68,7 @@ export default function NewsletterWidget({ className }: NewsletterWidgetProps) {
             )}
           </>
         )}
-      </form>
+      </div>
     </div>
   );
 }

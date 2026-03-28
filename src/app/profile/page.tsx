@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useMemo, useCallback } from "react";
-import { createClient } from "@/utils/supabase/client";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Article, User as UserType } from "@/types";
 import { useToast } from "@/components/ui/Toast";
@@ -9,11 +8,14 @@ import Button from "@/components/ui/Button";
 import NewsCard from "@/components/ui/NewsCard";
 import LoadingSpinner from "@/components/ui/LoadingSpinner";
 import Image from "next/image";
+import { useAuth } from "@/lib/auth/useAuth";
+import { getUserProfile, updateUserProfile, uploadProfileImage } from "@/lib/api/authApi";
+import { normalizeRole } from "@/lib/role";
+import { getMyBookmarks } from "@/lib/api/contentApi";
 import { 
   User, 
   Settings, 
   Bookmark, 
-  History, 
   Camera, 
   Mail, 
   LogOut, 
@@ -23,172 +25,98 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 
-type Tab = "saved" | "history" | "settings";
+type Tab = "saved" | "settings";
 
 export default function ProfilePage() {
   const [activeTab, setActiveTab] = useState<Tab>("saved");
-  const [user, setUser] = useState<any>(null);
   const [profile, setProfile] = useState<UserType | null>(null);
   const [loading, setLoading] = useState(true);
   const [savedArticles, setSavedArticles] = useState<Article[]>([]);
-  const [readingHistory, setReadingHistory] = useState<Article[]>([]);
   const [updating, setUpdating] = useState(false);
   
   // Settings form state
   const [formData, setFormData] = useState({
     name: "",
     email: "",
+    phoneNumber: "",
     newsletter: false,
   });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const { showToast } = useToast();
+  const { user, loading: authLoading, isAuthenticated, refreshUser, logout } = useAuth();
+  const userId = user?.id || null;
 
-  const fetchProfile = useCallback(async (userId: string) => {
-    const { data, error } = await supabase
-      .from('users')
-      .select('*')
-      .eq('id', userId)
-      .single() as { data: any | null; error: any };
+  const fetchProfile = useCallback(async () => {
+    if (!userId) return;
+    const data = await getUserProfile();
+    const role = normalizeRole(data?.roles?.[0]);
+    const profileData: UserType = {
+      id: data.id,
+      name: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
+      email: data.email,
+      role,
+      avatarUrl: data.profileImageUrl || null,
+      createdAt: new Date().toISOString(),
+    };
+    setProfile(profileData);
+    setFormData({
+      name: profileData.name || "",
+      email: profileData.email || "",
+      phoneNumber: data.phoneNumber || "",
+      newsletter: true,
+    });
+  }, [userId]);
 
-    if (!error && data) {
-      const profileData: UserType = {
-        id: data.id,
-        name: data.name,
-        email: data.email,
-        role: data.role,
-        avatarUrl: data.avatar_url,
-        createdAt: data.created_at,
-      };
-      setProfile(profileData);
-      setFormData({
-        name: data.name || "",
-        email: data.email || "",
-        newsletter: true, // Assuming newsletter pref for now
-      });
-    }
-  }, [supabase]);
-
-  const fetchSavedArticles = useCallback(async (userId: string) => {
-    const { data, error } = await supabase
-      .from('saved_articles')
-      .select('*, articles(*, categories(*), authors(*))')
-      .eq('user_id', userId)
-      .order('saved_at', { ascending: false }) as { data: any[] | null; error: any };
-
-    if (!error && data) {
-      const articles = data.map(row => mapArticle(row.articles));
-      setSavedArticles(articles);
-    }
-  }, [supabase]);
-
-  const fetchReadingHistory = useCallback(async (userId: string) => {
-    const { data, error } = await supabase
-      .from('reading_history')
-      .select('*, articles(*, categories(*), authors(*))')
-      .eq('user_id', userId)
-      .order('read_at', { ascending: false })
-      .limit(20) as { data: any[] | null; error: any };
-
-    if (!error && data) {
-      const articles = data.map(row => mapArticle(row.articles));
-      setReadingHistory(articles);
-    }
-  }, [supabase]);
+  const fetchSavedArticles = useCallback(async () => {
+    const res = await getMyBookmarks(0, 30);
+    const rows = (res?.content || res?.bookmarks || res || []) as any[];
+    setSavedArticles(rows.map((b) => b.article).filter(Boolean) as Article[]);
+  }, []);
 
   useEffect(() => {
     let isActive = true;
+    if (authLoading) return;
+    if (!isAuthenticated || !userId) {
+      router.push("/login?redirect=/profile");
+      return;
+    }
 
     const init = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) {
-        router.push("/login?next=/profile");
-        return;
+      try {
+        await Promise.all([fetchProfile(), fetchSavedArticles()]);
+      } finally {
+        if (isActive) setLoading(false);
       }
-
-      if (!isActive) return;
-      setUser(user);
-
-      await Promise.all([
-        fetchProfile(user.id),
-        fetchSavedArticles(user.id),
-        fetchReadingHistory(user.id)
-      ]);
-
-      if (isActive) setLoading(false);
     };
 
     init();
     return () => {
       isActive = false;
     };
-  }, [fetchProfile, fetchReadingHistory, fetchSavedArticles, router, supabase]);
-
-  const mapArticle = (row: any): Article => ({
-    id: row.id,
-    slug: row.slug,
-    title: row.title,
-    titleHindi: row.title_hindi,
-    excerpt: row.excerpt,
-    content: row.content,
-    categoryId: row.category_id,
-    authorId: row.author_id,
-    publishedAt: row.published_at,
-    imageUrl: row.image_url,
-    tags: row.tags,
-    lang: row.lang,
-    isBreaking: row.is_breaking || false,
-    isFeatured: row.is_featured || false,
-    readTime: row.read_time,
-    views: row.views || 0,
-    status: row.status,
-    createdAt: row.created_at,
-    category: row.categories ? {
-      id: row.categories.id,
-      slug: row.categories.slug,
-      name: row.categories.name,
-      nameHindi: row.categories.name_hindi,
-      color: row.categories.color,
-    } : undefined,
-    author: row.authors ? {
-      id: row.authors.id,
-      name: row.authors.name,
-      nameHindi: row.authors.name_hindi,
-      role: row.authors.role,
-      avatarUrl: row.authors.avatar_url,
-      bio: row.authors.bio,
-      userId: row.authors.user_id,
-    } : undefined,
-  });
+  }, [authLoading, fetchProfile, fetchSavedArticles, isAuthenticated, router, userId]);
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!isAuthenticated || !user) return;
 
     setUpdating(true);
     try {
-      // 1. Update Supabase Auth
-      const { error: authError } = await supabase.auth.updateUser({
-        email: formData.email,
-        data: { full_name: formData.name }
+      const parts = formData.name.trim().split(" ").filter(Boolean);
+      const firstName = parts[0] || user.firstName || "";
+      const lastName = parts.slice(1).join(" ") || user.lastName || "";
+      await updateUserProfile({
+        firstName,
+        lastName,
+        phoneNumber: formData.phoneNumber || undefined,
       });
-      if (authError) throw authError;
-
-      // 2. Update users table
-      const { error: dbError } = await (supabase.from('users') as any)
-        .update({
-          name: formData.name,
-          email: formData.email,
-        })
-        .eq('id', user.id);
-      if (dbError) throw dbError;
+      await refreshUser();
+      await fetchProfile();
 
       showToast("Profile updated successfully!", "success");
-      await fetchProfile(user.id);
     } catch (error: any) {
-      showToast(error.message || "Failed to update profile", "error");
+      showToast(error?.response?.data?.message || "Failed to update profile", "error");
     } finally {
       setUpdating(false);
     }
@@ -196,46 +124,25 @@ export default function ProfilePage() {
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user) return;
+    if (!file || !isAuthenticated || !user) return;
 
     setUpdating(true);
     try {
-      const fileExt = file.name.split('.').pop();
-      const fileName = `${user.id}-${Math.random()}.${fileExt}`;
-      const filePath = `avatars/${fileName}`;
-
-      const { error: uploadError } = await supabase.storage
-        .from('avatars')
-        .upload(filePath, file);
-
-      if (uploadError) throw uploadError;
-
-      const { data: { publicUrl } } = supabase.storage
-        .from('avatars')
-        .getPublicUrl(filePath);
-
-      // Update auth and db
-      await supabase.auth.updateUser({
-        data: { avatar_url: publicUrl }
-      });
-
-      await (supabase.from('users') as any)
-        .update({ avatar_url: publicUrl })
-        .eq('id', user.id);
+      await uploadProfileImage(file);
+      await refreshUser();
+      await fetchProfile();
 
       showToast("Avatar updated successfully!", "success");
-      await fetchProfile(user.id);
     } catch (error: any) {
-      showToast(error.message || "Failed to upload avatar", "error");
+      showToast(error?.response?.data?.message || "Failed to upload avatar", "error");
     } finally {
       setUpdating(false);
     }
   };
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
-    router.push("/");
     showToast("Logged out successfully", "success");
+    await logout();
   };
 
   if (loading) {
@@ -333,19 +240,6 @@ export default function ProfilePage() {
               <ChevronRight size={16} className={activeTab === "saved" ? "opacity-100" : "opacity-0"} />
             </button>
             <button 
-              onClick={() => setActiveTab("history")}
-              className={clsx(
-                "w-full flex items-center justify-between px-6 py-4 rounded-2xl font-black uppercase tracking-widest text-[11px] transition-all group",
-                activeTab === "history" ? "bg-ink text-white shadow-xl shadow-ink/20" : "bg-white text-gray hover:bg-white/50"
-              )}
-            >
-              <span className="flex items-center gap-3">
-                <History size={18} className={activeTab === "history" ? "text-red" : "text-gray-lt group-hover:text-red transition-colors"} />
-                Reading History
-              </span>
-              <ChevronRight size={16} className={activeTab === "history" ? "opacity-100" : "opacity-0"} />
-            </button>
-            <button 
               onClick={() => setActiveTab("settings")}
               className={clsx(
                 "w-full flex items-center justify-between px-6 py-4 rounded-2xl font-black uppercase tracking-widest text-[11px] transition-all group",
@@ -383,29 +277,6 @@ export default function ProfilePage() {
                     <Button onClick={() => router.push("/")} className="!bg-red text-white px-8 h-11 rounded-xl font-black uppercase tracking-widest shadow-lg">
                       Explore News
                     </Button>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {activeTab === "history" && (
-              <div className="space-y-8">
-                <div className="flex items-center justify-between">
-                  <h2 className="font-playfair text-3xl font-black text-ink italic">Reading History</h2>
-                  <span className="text-[11px] font-black uppercase tracking-widest text-gray-lt bg-gray-lt/10 px-4 py-1 rounded-full">
-                    Last 20 articles
-                  </span>
-                </div>
-                {readingHistory.length > 0 ? (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    {readingHistory.map(article => (
-                      <NewsCard key={article.id} article={article} variant="mini" />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="bg-white rounded-3xl border-2 border-dashed border-gray-lt/10 p-20 text-center space-y-4">
-                    <History size={48} className="mx-auto text-gray-lt/30" />
-                    <p className="text-gray font-medium">Your reading history is empty.</p>
                   </div>
                 )}
               </div>

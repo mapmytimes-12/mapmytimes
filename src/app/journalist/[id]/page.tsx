@@ -1,9 +1,10 @@
-import { getAuthorById, getArticlesByAuthor } from "@/lib/supabase/queries";
+import { getArticlesByAuthor } from "@/lib/api/contentApi";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import NewsCard from "@/components/ui/NewsCard";
 import { Twitter, Mail, Globe, MapPin, Calendar, FileText, Eye } from "lucide-react";
 import { format } from "date-fns";
+import type { Article, Author, PageResponse } from "@/types";
 
 interface JournalistPageProps {
   params: {
@@ -12,14 +13,11 @@ interface JournalistPageProps {
 }
 
 export default async function JournalistPage({ params }: JournalistPageProps) {
-  const author = await getAuthorById(params.id);
-
-  if (!author) {
-    notFound();
-  }
-
-  const articles = await getArticlesByAuthor(author.id);
-  const totalViews = articles.reduce((acc, curr) => acc + (curr.views || 0), 0);
+  const res = (await getArticlesByAuthor(params.id, 0, 9)) as PageResponse<Article>;
+  const articles = (res?.content || []) as Article[];
+  const author = (articles[0]?.author || null) as Author | null;
+  if (!author) notFound();
+  const totalViews = articles.reduce((acc, curr) => acc + (curr.viewCount || 0), 0);
 
   return (
     <main className="space-y-0">

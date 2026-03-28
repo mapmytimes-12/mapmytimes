@@ -5,11 +5,12 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { Twitter, Instagram, Linkedin } from "lucide-react";
 
-import { getArticleBySlug, getArticleSlugs, getArticlesByAuthor, getAuthors } from "@/lib/supabase/queries";
+import { getArticleBySlug, getArticlesByAuthor } from "@/lib/api/contentApi";
 import NewsCard from "@/components/ui/NewsCard";
 import SectionHeader from "@/components/ui/SectionHeader";
 import ShareBar from "@/components/news/ShareBar";
 import TrendingWidget from "@/components/ui/TrendingWidget";
+import type { Article, PageResponse } from "@/types";
 
 interface OpinionPageProps {
   params: {
@@ -17,13 +18,8 @@ interface OpinionPageProps {
   };
 }
 
-export async function generateStaticParams() {
-  const slugs = await getArticleSlugs();
-  return slugs.slice(0, 200).map((s) => ({ slug: s.slug }));
-}
-
 export async function generateMetadata({ params }: OpinionPageProps): Promise<Metadata> {
-  const article = await getArticleBySlug(params.slug);
+  const article = (await getArticleBySlug(params.slug)) as Article | null;
   if (!article) return { title: "Opinion Not Found" };
 
   return {
@@ -32,13 +28,13 @@ export async function generateMetadata({ params }: OpinionPageProps): Promise<Me
     openGraph: {
       title: article.title,
       description: article.excerpt || "",
-      images: [article.imageUrl || "/og-image.png"],
+      images: [article.featureImageUrl || "/og-image.png"],
     },
   };
 }
 
 export default async function OpinionDetailPage({ params }: OpinionPageProps) {
-  const article = await getArticleBySlug(params.slug);
+  const article = (await getArticleBySlug(params.slug)) as Article | null;
   if (!article) notFound();
 
   const isOpinion = article.category?.slug === "opinion";
@@ -46,19 +42,13 @@ export default async function OpinionDetailPage({ params }: OpinionPageProps) {
 
   const publishedLabel = article.publishedAt ? format(new Date(article.publishedAt), "MMMM d, yyyy") : "";
 
-  const [allByAuthor, allAuthors] = await Promise.all([
-    article.authorId ? getArticlesByAuthor(article.authorId, 20) : Promise.resolve([]),
-    getAuthors(),
-  ]);
+  const res = article.authorId ? ((await getArticlesByAuthor(article.authorId, 0, 20)) as PageResponse<Article>) : null;
+  const allByAuthor = res?.content || [];
 
   const moreOpinions = allByAuthor
     .filter((a) => a.id !== article.id)
     .filter((a) => a.category?.slug === "opinion")
     .slice(0, 3);
-
-  const otherColumnists = allAuthors
-    .filter((a) => a.id !== article.author?.id)
-    .slice(0, 4);
 
   const pullQuote = article.excerpt || "Opinion that challenges the status quo.";
 
@@ -174,43 +164,6 @@ export default async function OpinionDetailPage({ params }: OpinionPageProps) {
         {/* SIDEBAR */}
         <aside className="space-y-10">
           <div className="sticky top-28 space-y-10">
-            <div className="bg-white dark:bg-[#1C1C1C] rounded-3xl border border-gray-lt/10 dark:border-white/5 p-6 shadow-sm space-y-5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-playfair text-xl font-black text-ink dark:text-white italic">
-                  Columnists
-                </h3>
-                <Link
-                  href="/opinion"
-                  className="text-[10px] font-black uppercase tracking-widest text-red hover:underline"
-                >
-                  See All →
-                </Link>
-              </div>
-
-              <div className="space-y-3">
-                {otherColumnists.map((a) => (
-                  <div
-                    key={a.id}
-                    className="flex items-center gap-3 p-3 rounded-2xl border border-gray-lt/10 dark:border-white/5 hover:border-red/30 transition-colors"
-                  >
-                    <div className="relative w-10 h-10 rounded-xl overflow-hidden bg-paper-warm dark:bg-black border border-gray-lt/10 dark:border-white/10 shrink-0">
-                      {a.avatarUrl ? (
-                        <Image src={a.avatarUrl} alt={a.name} fill className="object-cover" sizes="40px" />
-                      ) : null}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-black text-ink dark:text-white truncate">
-                        {a.name}
-                      </p>
-                      <p className="text-[11px] text-gray dark:text-gray-lt uppercase tracking-widest font-bold truncate">
-                        {a.role}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             <TrendingWidget />
           </div>
         </aside>
@@ -218,4 +171,3 @@ export default async function OpinionDetailPage({ params }: OpinionPageProps) {
     </main>
   );
 }
-
