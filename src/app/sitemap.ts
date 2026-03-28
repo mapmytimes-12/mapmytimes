@@ -3,7 +3,7 @@ import { getCategories, getPublishedArticles } from '@/lib/api/contentApi'
 import type { Article, Category, PageResponse } from '@/types'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://mapmytimes.netlify.app'
+  const baseUrl = 'https://mapmytimes.com'
   let articles: Article[] = []
   let categories: Category[] = []
   try {

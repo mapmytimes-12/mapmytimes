@@ -30,7 +30,7 @@ const notoDeva = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://mapmytimes.netlify.app"),
+  metadataBase: new URL('https://mapmytimes.com'),
   title: {
     default: "MapMyTimes | India's Voice, Your Story",
     template: "%s | MapMyTimes",
@@ -43,6 +43,7 @@ export const metadata: Metadata = {
   },
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'MapMyTimes' },
   openGraph: {
+    url: 'https://mapmytimes.com',
     type: "website",
     locale: "en_IN",
     siteName: "MapMyTimes",
@@ -62,6 +63,7 @@ export const metadata: Metadata = {
     images: ["/og-image.png"],
   },
   alternates: {
+    canonical: 'https://mapmytimes.com',
     types: {
       "application/rss+xml": "/api/rss",
     },

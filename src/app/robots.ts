@@ -9,6 +9,7 @@ export default function robots(): MetadataRoute.Robots {
         disallow: ['/dashboard/', '/api/', '/auth/'],
       },
     ],
-    sitemap: `${process.env.NEXT_PUBLIC_SITE_URL || 'https://mapmytimes.netlify.app'}/sitemap.xml`,
+    sitemap: 'https://mapmytimes.com/sitemap.xml',
+    host: 'https://mapmytimes.com',
   }
 }
