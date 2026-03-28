@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# MapMyTimes — Next.js 14 + Tailwind CSS + Supabase
 
-## Getting Started
+MapMyTimes is India's trusted bilingual news platform, delivering high-performance news experiences in English and Hindi. This platform is built for modern audiences, covering politics, business, sports, and local stories from Tier 2 India with a high-SEO, dual-nature architecture.
 
-First, run the development server:
+## Tech Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Framework**: Next.js 14 (App Router)
+- **Styling**: Tailwind CSS
+- **Database & Auth**: Supabase (SSR)
+- **Content Management**: Editorial Dashboard with Markdown Editor
+- **Infrastructure**: Vercel / Netlify
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Setup
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. **Install Dependencies**:
+   ```bash
+   npm install
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/basic-features/font-optimization) to automatically optimize and load Inter, a custom Google Font.
+2. **Environment Variables**:
+   Create a `.env.local` file in the root directory and add the following:
+   ```env
+   NEXT_PUBLIC_SUPABASE_URL=your-supabase-url
+   NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
+   NEXT_PUBLIC_API_URL=https://api.mapmytimes.com
+   ```
 
-## Learn More
+3. **Database Schema**:
+   Run the contents of `src/lib/supabase/schema.sql` in your Supabase SQL Editor to set up the necessary tables and policies.
 
-To learn more about Next.js, take a look at the following resources:
+4. **Run Development Server**:
+   ```bash
+   npm run dev
+   ```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project Structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+- `/src/app`: App Router pages and layouts.
+- `/src/components/layout`: Global layout components like Navbar, Footer, and Ticker.
+- `/src/components/ui`: Reusable UI components and design tokens.
+- `/src/components/dashboard`: Editorial tools and content management views.
+- `/src/lib/supabase`: Database queries and schema definitions.
+- `/src/types`: TypeScript interfaces and database types.
 
-## Deploy on Vercel
+## Brand Identity
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **Colors**:
+  - Red: `#D9231B` (Primary brand color)
+  - Ink: `#0E0E0E` (Deep contrast text/bg)
+  - Paper: `#F5F3EE` (Newspaper texture background)
+  - Gold: `#C9A84C` (Featured accents)
+- **Fonts**:
+  - `font-playfair`: Playfair Display (Headlines)
+  - `font-dm`: DM Sans (Body copy)
+  - `font-deva`: Noto Sans Devanagari (Hindi content)
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+## Features
+
+- **Multi-lingual Support**: Seamless switching between English and Hindi.
+- **Dynamic Sitemap**: Automatically generated sitemap including all published articles.
+- **Editorial Dashboard**: Comprehensive tools for journalists to create, edit, and manage stories.
+- **SEO Optimized**: Advanced metadata, structured data, and high Core Web Vitals performance.
+- **Analytics**: Real-time insights into article performance and audience engagement.
+
+## Deployment
+
+Deploy directly to **Vercel** for the best Next.js experience. Ensure all environment variables are added to the Vercel project settings.
+
+---
+
+Built with ❤️ for India's Voice, Your Story.

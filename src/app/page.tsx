@@ -1,113 +1,193 @@
+import { 
+  getFeaturedArticle, 
+  getArticles, 
+  getTrendingArticles, 
+  getShows, 
+  getVideosByShow 
+} from "@/lib/supabase/queries";
+import HeroGrid from "@/components/news/HeroGrid";
+import AdBanner from "@/components/ui/AdBanner";
+import SectionHeader from "@/components/ui/SectionHeader";
+import NewsCard from "@/components/ui/NewsCard";
+import TrendingWidget from "@/components/ui/TrendingWidget";
+import WeatherWidget from "@/components/ui/WeatherWidget";
+import NewsletterWidget from "@/components/ui/NewsletterWidget";
+import VideoSection from "@/components/news/VideoSection";
+import OpinionCard from "@/components/news/OpinionCard";
+import HindiSidebarWidget from "@/components/news/HindiSidebarWidget";
+import LiveBadge from "@/components/ui/LiveBadge";
 import Image from "next/image";
+import Link from "next/link";
+import { Metadata } from "next";
+import clsx from "clsx";
 
-export default function Home() {
+export const revalidate = 30; // 30 sec refresh
+
+export const metadata: Metadata = {
+  title: "MapMyTimes | India's Voice, Your Story",
+  description: "Experience time in a new dimension with our beautifully crafted news portal. Journalism of integrity for India and the world.",
+  openGraph: {
+    title: "MapMyTimes | India's Voice, Your Story",
+    description: "Deep insights into politics, economy, and culture.",
+    type: "website",
+  },
+};
+
+export default async function Home() {
+  const [
+    featured,
+    latestNews,
+    hindiArticles,
+    trending,
+    shows,
+    videos,
+    opinionArticles
+  ] = await Promise.all([
+    getFeaturedArticle(),
+    getArticles(6),
+    getArticles(3, undefined, 'hi'),
+    getTrendingArticles(5),
+    getShows(),
+    getVideosByShow(),
+    getArticles(3, 'opinion')
+  ]);
+
+  const sideHeroArticles = latestNews.slice(0, 3);
+  const mainLatestNews = latestNews.slice(0, 6);
+
   return (
-    <main className="flex min-h-screen flex-col items-center justify-between p-24">
-      <div className="z-10 w-full max-w-5xl items-center justify-between font-mono text-sm lg:flex">
-        <p className="fixed left-0 top-0 flex w-full justify-center border-b border-gray-300 bg-gradient-to-b from-zinc-200 pb-6 pt-8 backdrop-blur-2xl dark:border-neutral-800 dark:bg-zinc-800/30 dark:from-inherit lg:static lg:w-auto  lg:rounded-xl lg:border lg:bg-gray-200 lg:p-4 lg:dark:bg-zinc-800/30">
-          Get started by editing&nbsp;
-          <code className="font-mono font-bold">src/app/page.tsx</code>
-        </p>
-        <div className="fixed bottom-0 left-0 flex h-48 w-full items-end justify-center bg-gradient-to-t from-white via-white dark:from-black dark:via-black lg:static lg:size-auto lg:bg-none">
-          <a
-            className="pointer-events-none flex place-items-center gap-2 p-8 lg:pointer-events-auto lg:p-0"
-            href="https://vercel.com?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            By{" "}
-            <Image
-              src="/vercel.svg"
-              alt="Vercel Logo"
-              className="dark:invert"
-              width={100}
-              height={24}
-              priority
-            />
-          </a>
+    <main className="max-w-[1280px] mx-auto px-6 py-6 space-y-10">
+      {/* 1. Hero Grid */}
+      {featured && <HeroGrid featured={featured} sideArticles={sideHeroArticles} />}
+
+      {/* 2. Ad Banner */}
+      <AdBanner size="leaderboard" />
+
+      {/* 3. Main Content + Sidebar */}
+      <div className="grid grid-cols-1 lg:grid-cols-[1fr_300px] gap-10">
+        {/* MAIN */}
+        <div className="space-y-12">
+          {/* Latest News */}
+          <section>
+            <SectionHeader title="Latest News" link="/category/india" />
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {mainLatestNews.map(article => (
+                <NewsCard key={article.id} article={article} variant="default" />
+              ))}
+            </div>
+          </section>
+
+          {/* Watch Now */}
+          <section>
+            <SectionHeader title="Watch Now" className="mt-8" link="/live" />
+            <VideoSection videos={videos} />
+          </section>
+
+          {/* Opinion & Analysis */}
+          <section>
+            <SectionHeader title="Opinion & Analysis" className="mt-8" link="/category/opinion" />
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {opinionArticles.map(article => (
+                <OpinionCard key={article.id} article={article} />
+              ))}
+            </div>
+          </section>
         </div>
+
+        {/* SIDEBAR */}
+        <aside className="space-y-8">
+          <TrendingWidget />
+          <WeatherWidget />
+          <HindiSidebarWidget articles={hindiArticles} />
+          <NewsletterWidget />
+        </aside>
       </div>
 
-      <div className="relative z-[-1] flex place-items-center before:absolute before:h-[300px] before:w-full before:-translate-x-1/2 before:rounded-full before:bg-gradient-radial before:from-white before:to-transparent before:blur-2xl before:content-[''] after:absolute after:-z-20 after:h-[180px] after:w-full after:translate-x-1/3 after:bg-gradient-conic after:from-sky-200 after:via-blue-200 after:blur-2xl after:content-[''] before:dark:bg-gradient-to-br before:dark:from-transparent before:dark:to-blue-700 before:dark:opacity-10 after:dark:from-sky-900 after:dark:via-[#0141ff] after:dark:opacity-40 sm:before:w-[480px] sm:after:w-[240px] before:lg:h-[360px]">
-        <Image
-          className="relative dark:drop-shadow-[0_0_0.3rem_#ffffff70] dark:invert"
-          src="/next.svg"
-          alt="Next.js Logo"
-          width={180}
-          height={37}
-          priority
-        />
-      </div>
+      {/* 4. Shows Section (Full Width Breakout) */}
+      <section className="relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] w-screen bg-ink py-16 px-6">
+        <div className="max-w-[1280px] mx-auto">
+          <SectionHeader 
+            title="Our Shows" 
+            className="border-white/20 !border-b !pb-4 !mb-8" 
+            linkLabel="Explore All Shows"
+            link="/shows"
+          />
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            {shows.map((show) => (
+              <div 
+                key={show.id}
+                className="group bg-white/5 border border-white/10 rounded-xl overflow-hidden hover:border-gold hover:-translate-y-1 transition-all duration-300"
+              >
+                <div className="relative h-[120px]">
+                  {show.imageUrl && (
+                    <Image
+                      src={show.imageUrl}
+                      alt={show.name}
+                      fill
+                      className="object-cover opacity-80 group-hover:opacity-100 group-hover:scale-105 transition-all duration-500"
+                    />
+                  )}
+                  {show.isLive && (
+                    <div className="absolute top-2 right-2">
+                      <LiveBadge />
+                    </div>
+                  )}
+                </div>
+                <div className="p-4 space-y-1">
+                  <span className="text-gold text-[10px] font-bold uppercase tracking-widest block">
+                    {show.time}
+                  </span>
+                  <h3 className="text-white font-playfair font-bold text-base group-hover:text-gold transition-colors">
+                    {show.name}
+                  </h3>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-      <div className="mb-32 grid text-center lg:mb-0 lg:w-full lg:max-w-5xl lg:grid-cols-4 lg:text-left">
-        <a
-          href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <h2 className="mb-3 text-2xl font-semibold">
-            Docs{" "}
-            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
-              -&gt;
-            </span>
-          </h2>
-          <p className="m-0 max-w-[30ch] text-sm opacity-50">
-            Find in-depth information about Next.js features and API.
-          </p>
-        </a>
-
-        <a
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <h2 className="mb-3 text-2xl font-semibold">
-            Learn{" "}
-            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
-              -&gt;
-            </span>
-          </h2>
-          <p className="m-0 max-w-[30ch] text-sm opacity-50">
-            Learn about Next.js in an interactive course with&nbsp;quizzes!
-          </p>
-        </a>
-
-        <a
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <h2 className="mb-3 text-2xl font-semibold">
-            Templates{" "}
-            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
-              -&gt;
-            </span>
-          </h2>
-          <p className="m-0 max-w-[30ch] text-sm opacity-50">
-            Explore starter templates for Next.js.
-          </p>
-        </a>
-
-        <a
-          href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template&utm_campaign=create-next-app"
-          className="group rounded-lg border border-transparent px-5 py-4 transition-colors hover:border-gray-300 hover:bg-gray-100 hover:dark:border-neutral-700 hover:dark:bg-neutral-800/30"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <h2 className="mb-3 text-2xl font-semibold">
-            Deploy{" "}
-            <span className="inline-block transition-transform group-hover:translate-x-1 motion-reduce:transform-none">
-              -&gt;
-            </span>
-          </h2>
-          <p className="m-0 max-w-[30ch] text-balance text-sm opacity-50">
-            Instantly deploy your Next.js site to a shareable URL with Vercel.
-          </p>
-        </a>
-      </div>
+      {/* 5. Hindi Section (Full Width Breakout) */}
+      <section className="relative left-1/2 right-1/2 -ml-[50vw] -mr-[50vw] w-screen bg-paper-warm py-16 px-6">
+        <div className="max-w-[1280px] mx-auto">
+          <SectionHeader 
+            title="ख़बरें हिंदी में" 
+            titleHindi="Hindi News"
+            link="/category/hindi"
+            className="!border-ink"
+          />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+            {hindiArticles.map((article) => (
+              <Link
+                key={article.id}
+                href={`/article/${article.slug}`}
+                className="flex gap-5 group"
+              >
+                <div className="relative w-[160px] md:w-[200px] aspect-[4/3] shrink-0 rounded-lg overflow-hidden shadow-sm">
+                  {article.imageUrl && (
+                    <Image
+                      src={article.imageUrl}
+                      alt={article.title}
+                      fill
+                      className="object-cover group-hover:scale-110 transition-transform duration-700"
+                    />
+                  )}
+                </div>
+                <div className="flex flex-col justify-center space-y-3">
+                  <h3 className="font-deva text-xl md:text-2xl font-bold leading-tight group-hover:text-red transition-colors">
+                    {article.title}
+                  </h3>
+                  <div className="flex items-center gap-3 text-gray-lt text-xs font-medium uppercase tracking-wider">
+                    <span>{article.category?.nameHindi || article.category?.name}</span>
+                    <span className="w-1 h-1 bg-gray-lt rounded-full" />
+                    <span>{article.author?.nameHindi || article.author?.name}</span>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
     </main>
   );
 }

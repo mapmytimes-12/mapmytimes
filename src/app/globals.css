@@ -2,32 +2,104 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
+    --background: 24 14% 95%; /* #F5F3EE */
+    --foreground: 0 0% 5%; /* #0E0E0E */
+  }
+
+  .dark {
+    --background: 0 0% 5%; /* #0E0E0E */
+    --foreground: 24 14% 95%; /* #F5F3EE */
   }
 }
 
 body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+  @apply bg-paper text-ink font-dm antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  @apply font-playfair;
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
   }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #D9231B;
+  border-radius: 2px;
+}
+
+/* Custom Fonts Utility */
+.font-playfair {
+  font-family: 'Playfair Display', serif;
+}
+
+.font-devanagari {
+  font-family: 'Noto Sans Devanagari', sans-serif;
+}
+
+/* Animations */
+@keyframes scroll-ticker {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Prose styles for article body */
+.prose {
+  @apply text-ink leading-relaxed text-[17px] sm:text-[19px];
+}
+
+.prose p {
+  @apply mb-6;
+}
+
+.prose h2 {
+  @apply text-2xl font-black mt-10 mb-4;
+}
+
+.prose blockquote {
+  @apply border-l-4 border-red pl-6 italic my-8 text-xl text-gray;
+}
+
+.prose img {
+  @apply rounded-xl my-10 shadow-lg;
+}
+
+.prose a {
+  @apply text-red border-b border-red/20 hover:border-red transition-all;
+}
+
+.prose ul, .prose ol {
+  @apply pl-6 mb-6 space-y-2;
+}
+
+.prose ul {
+  @apply list-disc;
+}
+
+.prose ol {
+  @apply list-decimal;
 }
