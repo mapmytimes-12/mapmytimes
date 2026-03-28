@@ -1,58 +1,49 @@
-const CACHE_NAME = 'mmt-cache-v1';
-const STATIC_ASSETS = [
-  '/',
-  '/manifest.json',
-  '/favicon.ico',
-];
+const CACHE_NAME = 'mapmytimes-v1';
+const STATIC_ASSETS = ['/', '/hindi', '/offline.html'];
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
-    })
-  );
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
   self.skipWaiting();
 });
 
-self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            return caches.delete(cacheName);
-          }
-        })
-      );
-    })
+self.addEventListener('activate', (e) => {
+  e.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
   );
-  self.clients.claim();
 });
 
-self.addEventListener('fetch', (event) => {
-  const { request } = event;
-  const url = new URL(request.url);
+self.addEventListener('fetch', (e) => {
+  if (e.request.method !== 'GET') return;
+  if (e.request.url.includes('/api/')) return;
 
-  // API or Page requests: Network-first
-  if (url.origin === self.location.origin && (url.pathname.startsWith('/article') || url.pathname.startsWith('/api'))) {
-    event.respondWith(
-      fetch(request)
-        .catch(() => caches.match(request))
-    );
-    return;
-  }
+  e.respondWith(
+    fetch(e.request)
+      .then((res) => {
+        const clone = res.clone();
+        caches.open(CACHE_NAME).then((c) => c.put(e.request, clone));
+        return res;
+      })
+      .catch(() =>
+        caches.match(e.request).then((cached) => cached || caches.match('/offline.html'))
+      )
+  );
+});
 
-  // Static assets: Cache-first
-  event.respondWith(
-    caches.match(request).then((response) => {
-      return response || fetch(request).then((fetchResponse) => {
-        return caches.open(CACHE_NAME).then((cache) => {
-          if (request.method === 'GET' && !url.pathname.startsWith('/api')) {
-            cache.put(request, fetchResponse.clone());
-          }
-          return fetchResponse;
-        });
-      });
+self.addEventListener('push', (e) => {
+  const data = (e.data && e.data.json && e.data.json()) || {};
+  e.waitUntil(
+    self.registration.showNotification(data.title || 'MapMyTimes', {
+      body: data.body,
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      data: { url: data.url || '/' },
     })
   );
+});
+
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close();
+  e.waitUntil(clients.openWindow(e.notification.data.url));
 });

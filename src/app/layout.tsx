@@ -8,6 +8,7 @@ import BreakingNewsPopup from "@/components/ui/BreakingNewsPopup";
 import SecondaryNav from "@/components/layout/SecondaryNav";
 import Footer from "@/components/layout/Footer";
 import ProgressBar from "@/components/layout/ProgressBar";
+import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
@@ -28,13 +29,14 @@ const notoDeva = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://mapmytimes.netlify.app"),
   title: {
     default: "MapMyTimes | India's Voice, Your Story",
     template: "%s | MapMyTimes",
   },
-  description: "India's trusted bilingual news platform covering politics, business, sports, and local stories from Tier 2 India.",
-  keywords: ["India news", "Hindi news", "MapMyTimes", "Chhindwara news", "MP news"],
-  manifest: '/manifest.json',
+  description: "India's trusted bilingual digital news platform covering politics, business, sports and local stories.",
+  keywords: ["India news", "Hindi news", "MapMyTimes", "Chhindwara news", "MP news", "breaking news"],
+  manifest: "/manifest.json",
   icons: {
     apple: '/apple-icon.png',
   },
@@ -42,10 +44,9 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     locale: "en_IN",
-    url: "https://mapmytimes.com",
     siteName: "MapMyTimes",
-    title: "MapMyTimes | Journalism of Integrity",
-    description: "India's Voice, Your Story. Latest news, analysis, and fact-checks from across India.",
+    title: "MapMyTimes | India's Voice, Your Story",
+    description: "India's trusted bilingual digital news platform covering politics, business, sports and local stories.",
     images: [{
       url: "/og-image.png",
       width: 1200,
@@ -55,11 +56,15 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "MapMyTimes | Journalism of Integrity",
-    description: "India's Voice, Your Story. Latest news, analysis, and fact-checks from across India.",
+    site: "@mapmytimes",
+    creator: "@mapmytimes",
     images: ["/og-image.png"],
-    creator: "@mapmytimes"
-  }
+  },
+  alternates: {
+    types: {
+      "application/rss+xml": "/api/rss",
+    },
+  },
 };
 
 export const viewport = {
@@ -88,26 +93,7 @@ export default function RootLayout({
               <Suspense fallback={null}>
                 <ProgressBar />
               </Suspense>
-              <Suspense fallback={null}>
-                <script
-                  dangerouslySetInnerHTML={{
-                    __html: `
-                      if ('serviceWorker' in navigator) {
-                        window.addEventListener('load', function() {
-                          navigator.serviceWorker.register('/sw.js').then(
-                            function(registration) {
-                              console.log('ServiceWorker registration successful with scope: ', registration.scope);
-                            },
-                            function(err) {
-                              console.log('ServiceWorker registration failed: ', err);
-                            }
-                          );
-                        });
-                      }
-                    `,
-                  }}
-                />
-              </Suspense>
+              <ServiceWorkerRegister />
               <BreakingTicker />
               <TopBar />
               <Navbar />
